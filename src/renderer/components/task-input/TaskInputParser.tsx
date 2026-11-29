@@ -214,7 +214,7 @@ export function TaskInputParser({
             }}
             placeholder={placeholder}
             className={cn(
-              'relative w-full resize-none overflow-hidden bg-transparent text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none',
+              'relative w-full resize-none overflow-hidden bg-transparent text-task-title text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none',
               inputClassName,
             )}
           />
@@ -237,7 +237,7 @@ export function TaskInputParser({
             }}
             placeholder={placeholder}
             className={cn(
-              'relative w-full bg-transparent text-[13px] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none',
+              'relative w-full bg-transparent text-task-title text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:outline-none',
               inputClassName,
             )}
           />
