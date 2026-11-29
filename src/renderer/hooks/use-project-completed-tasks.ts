@@ -11,16 +11,16 @@ import type { Task } from '@/lib/vikunja-types'
  * The project's finished tasks, for the section at the end of its list (setting
  * `show_completed_tasks`). Nothing is asked of the server while the setting is off.
  *
- * The completed tasks are their own query: the list itself stays `done = false`, so a completion
- * never has to move a row through the sort order of the open tasks, and the section is capped at
+ * The tasks are their own query: the list itself stays `done = false`, so a completion never has to
+ * move a row through the sort order of the open tasks, and the section is capped at
  * `COMPLETED_TASKS_SHOWN`. `openTasks` is the list as drawn: a row just completed still sits there
  * (the completion hold) and must not also appear here.
+ *
+ * It asks the project (`/projects/:id/tasks`), not one of its views: a view endpoint ANDs the
+ * filter saved in the view with the one passed in, and a project whose List view stores
+ * `done = false` answers an empty list to `done = true`.
  */
-export function useProjectCompletedTasks(
-  projectId: number | undefined,
-  viewId: number | undefined,
-  openTasks: readonly Task[],
-) {
+export function useProjectCompletedTasks(projectId: number | undefined, openTasks: readonly Task[]) {
   const { data: appConfig } = useAppConfig()
   const enabled = appConfig?.show_completed_tasks === true
   const matches = useMatches()
@@ -28,21 +28,23 @@ export function useProjectCompletedTasks(
   const completed = useCompletedTasksStore((s) => s.tasks)
 
   const query = useQuery({
-    queryKey: ['view-tasks-done', projectId, viewId, COMPLETED_TASKS_SHOWN],
+    queryKey: ['project-tasks-done', projectId, COMPLETED_TASKS_SHOWN],
     queryFn: async () => {
       // One page only, the newest completions: `page` keeps the request from walking every page of
       // an old project. One row over the limit tells the section there are older ones.
-      const result = await api.fetchViewTasks(projectId!, viewId!, {
+      const result = await api.fetchProjectTasks(projectId!, {
         filter: 'done = true',
         sort_by: 'done_at',
         order_by: 'desc',
         per_page: COMPLETED_TASKS_SHOWN + 1,
         page: 1,
+        // 已完成的子任务也要列出来：主进程默认会把「父任务也已完成」的子任务剔掉。
+        keep_nested_subtasks: true,
       })
       if (!result.success) throw new Error(result.error)
       return result.data
     },
-    enabled: enabled && !!projectId && !!viewId,
+    enabled: enabled && !!projectId,
     staleTime: 60_000,
   })
 

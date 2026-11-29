@@ -62,7 +62,7 @@ export function ProjectView() {
   const { data: tasks = [], isLoading: tasksLoading, viewId, order: taskOrder } = useProjectTasks(activeProject?.id)
   const { sections, hasSections, isLoading: sectionsLoading } = useProjectSections(pid)
   // The setting's section at the end of the list: this project's own finished tasks only.
-  const completed = useProjectCompletedTasks(activeProject?.id, viewId, tasks)
+  const completed = useProjectCompletedTasks(activeProject?.id, tasks)
   const setReorderContext = useReorderStore((s) => s.setReorderContext)
   const clearSectionContexts = useReorderStore((s) => s.clearSectionContexts)
 

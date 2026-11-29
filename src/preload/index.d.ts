@@ -117,6 +117,8 @@ export interface ElectronAPI {
   // Project views
   fetchProjectViews(projectId: number): Promise<ApiResult<ProjectView[]>>
   fetchViewTasks(projectId: number, viewId: number, params: TaskQueryParams): Promise<ApiResult<Task[]>>
+  /** 项目自身的任务，不经视图：视图保存的筛选不会掺进来。 */
+  fetchProjectTasks(projectId: number, params: TaskQueryParams): Promise<ApiResult<Task[]>>
   updateTaskPosition(taskId: number, viewId: number, position: number): Promise<ApiResult<unknown>>
 
   // Projects

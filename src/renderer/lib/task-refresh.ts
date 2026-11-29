@@ -8,7 +8,7 @@ export const TASK_QUERY_KEYS: readonly QueryKey[] = [
   ['view-tasks'],
   // The completed section at the end of a project's list (setting `show_completed_tasks`); a project
   // view mounts it, nothing else does, so this is a no-op everywhere else.
-  ['view-tasks-done'],
+  ['project-tasks-done'],
   ['section-tasks'],
   ['task-detail'],
   ['project-counts'],

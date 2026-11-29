@@ -107,6 +107,8 @@ const api = {
     ipcRenderer.invoke('fetch-project-views', projectId),
   fetchViewTasks: (projectId: number, viewId: number, params: Record<string, unknown>) =>
     ipcRenderer.invoke('fetch-view-tasks', projectId, viewId, params),
+  fetchProjectTasks: (projectId: number, params: Record<string, unknown>) =>
+    ipcRenderer.invoke('fetch-project-tasks', projectId, params),
   updateTaskPosition: (taskId: number, viewId: number, position: number) =>
     ipcRenderer.invoke('update-task-position', taskId, viewId, position),
 

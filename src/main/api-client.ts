@@ -646,6 +646,33 @@ export async function fetchViewTasks(
   return { success: true, data: finishTaskCollection(tasks.data, params) }
 }
 
+/**
+ * A project's tasks without going through one of its views: the view endpoint ANDs the view's saved
+ * filter with the one passed in (a project whose List view stores `done = false` answers an empty
+ * list to `done = true`), so a query that must ignore that filter asks the project directly.
+ * Returns this project's tasks only; a subproject's tasks have their own project id.
+ */
+export async function fetchProjectTasks(
+  projectId: number,
+  params: Record<string, unknown>
+): Promise<ApiResult<unknown[]>> {
+  const c = await getConfigOrFail()
+  if ('success' in c) return c
+
+  const qs = createTaskCollectionSearchParams(params)
+  const queryString = qs.toString()
+  const fullUrl = queryString
+    ? `${c.url}${API_BASE_PATH}/projects/${projectId}/tasks?${queryString}`
+    : `${c.url}${API_BASE_PATH}/projects/${projectId}/tasks`
+
+  const result = params.page
+    ? requestPaginatedWithRetry<unknown>(fullUrl, c.token)
+    : requestAllPagesWithRetry<unknown>(fullUrl, c.token)
+  const tasks = await result
+  if (!tasks.success) return tasks
+  return { success: true, data: finishTaskCollection(tasks.data, params) }
+}
+
 export async function updateTaskPosition(
   taskId: number,
   viewId: number,

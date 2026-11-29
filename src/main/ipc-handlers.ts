@@ -33,6 +33,7 @@ import {
   testConnection,
   fetchProjectViews,
   fetchViewTasks,
+  fetchProjectTasks,
   updateTaskPosition,
   fetchTaskAttachments,
   uploadTaskAttachment,
@@ -483,6 +484,11 @@ export function registerIpcHandlers(): void {
 
   handleTrusted('fetch-view-tasks', (_event, projectId: number, viewId: number, params: Record<string, unknown>) => {
     return fetchViewTasks(projectId, viewId, params)
+  })
+
+  // 不走视图：视图自带的保存筛选会与传入条件叠加（List 视图存了 `done = false`）。
+  handleTrusted('fetch-project-tasks', (_event, projectId: number, params: Record<string, unknown>) => {
+    return fetchProjectTasks(projectId, params)
   })
 
   handleTrusted('update-task-position', (_event, taskId: number, viewId: number, position: number) => {

@@ -116,6 +116,10 @@ export const api = {
   fetchViewTasks: (projectId: number, viewId: number, params: TaskQueryParams) =>
     window.api.fetchViewTasks(projectId, viewId, withCollabSignals(params)) as Promise<ApiResult<Task[]>>,
 
+  /** 项目自身的任务，经 `/projects/:id/tasks`：视图保存的筛选（如 `done = false`）不会叠加进来。 */
+  fetchProjectTasks: (projectId: number, params: TaskQueryParams) =>
+    window.api.fetchProjectTasks(projectId, withCollabSignals(params)) as Promise<ApiResult<Task[]>>,
+
   // Collaboration (docs/cross-app-semantics-v1.md section 9)
   searchProjectUsers: (projectId: number) =>
     window.api.searchProjectUsers(projectId) as Promise<ApiResult<PersonRef[]>>,
