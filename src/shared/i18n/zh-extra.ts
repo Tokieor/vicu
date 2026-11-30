@@ -81,4 +81,8 @@ export const ZH_EXTRA: Record<string, string> = {
   Noon: '中午',
   Afternoon: '下午',
   Evening: '傍晚',
+
+  // priority-mark-svg.ts —— 优先级标记的读屏名称（低/中/高已在 `./zh` 里，这里补两条）
+  'Urgent priority': '紧急优先级',
+  'Do now priority': '立即处理优先级',
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import {
   PRIORITY_MARK_VIEWBOX,
@@ -25,6 +26,7 @@ interface PriorityMarkProps {
 
 /** The priority mark: one to three bars, or a square with "!" for urgent. Nothing for priority 0. */
 export function PriorityMark({ priority, className, decorative = false }: PriorityMarkProps) {
+  const { t } = useTranslation()
   const spec = priorityMark(priority)
   if (!spec) return null
   return (
@@ -35,7 +37,7 @@ export function PriorityMark({ priority, className, decorative = false }: Priori
       fill="currentColor"
       className={cn('shrink-0', ROLE_CLASS[spec.role], className)}
       data-priority-mark={spec.kind}
-      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': spec.name })}
+      {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': t(spec.name) })}
     >
       {spec.kind === 'square-bang' ? (
         <path fillRule="evenodd" d={SQUARE_BANG_PATH} />
