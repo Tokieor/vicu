@@ -1,4 +1,5 @@
 import { HotkeyRecorder } from './HotkeyRecorder'
+import { t } from '@/lib/i18n'
 import { hotkeyFailureCopy } from '@/lib/hotkey-copy'
 import { quickAddHotkeyConflict } from '@/lib/voice/shortcut-conflicts'
 import { defaultQuickAddHotkey } from '../../../shared/hotkey-defaults'
@@ -27,23 +28,23 @@ export function QuickAddSettings({ config, onChange, hotkeyWarnings }: QuickAddS
 
   return (
     <div className="rounded-card border border-[var(--border-color)] bg-[var(--bg-primary)] p-5">
-      <h2 className="text-sm font-semibold text-[var(--text-primary)]">Quick add task</h2>
+      <h2 className="text-sm font-semibold text-[var(--text-primary)]">{t('Quick add task')}</h2>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        Press it anywhere to pop up just the task box — date, reminder, priority, labels, project, notes and attachments — with nothing else on screen.
+        {t('Press it anywhere to pop up just the task box — date, reminder, priority, labels, project, notes and attachments — with nothing else on screen.')}
       </p>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        Click anywhere outside the box and it closes at once. When the main window is already in front, the shortcut opens the new-task composer there instead. Clear it to turn the shortcut off.
+        {t('Click anywhere outside the box and it closes at once. When the main window is already in front, the shortcut opens the new-task composer there instead. Clear it to turn the shortcut off.')}
       </p>
 
       <div className="mt-4">
-        <label className="mb-1 block text-xs text-[var(--text-secondary)]">Shortcut (works anywhere)</label>
+        <label className="mb-1 block text-xs text-[var(--text-secondary)]">{t('Shortcut (works anywhere)')}</label>
         <HotkeyRecorder
           value={hotkey}
           onChange={(value) => onChange({ quick_add_hotkey: value })}
           onClear={() => onChange({ quick_add_hotkey: '' })}
           defaultValue={fallback}
           emptyText="Not set"
-          label="Quick add task shortcut"
+          label={t('Quick add task shortcut')}
           warning={conflict !== null || failed}
         />
         {conflict && <p className="mt-1 text-xs text-status-today">{conflict}</p>}

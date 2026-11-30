@@ -1,6 +1,6 @@
 import { create } from 'zustand'
-import { COMPLETION_TOAST_ACTION, CompletionHold } from '../../shared/completion-hold'
-import { t } from '@/lib/i18n'
+import { CompletionHold } from '../../shared/completion-hold'
+import { t } from '../../shared/i18n'
 import { useToastStore } from '@/stores/toast-store'
 import { useCompletedTasksStore } from '@/stores/completed-tasks-store'
 import type { CompletedTaskEntry } from '@/stores/completed-tasks-store'
@@ -142,14 +142,12 @@ function showToast(toast: CompletionToastState | null): void {
     toasts.remove(TOAST_KEY)
     return
   }
-  // 共享状态机（completion-hold.ts）只产英文文案，展示层在这里翻译；
-  // "Completed" 一条，"{n} completed" 两条及以上（与 completionToastText 的规则一致）。
-  const count = toast.ids.length
-  const message = count <= 1 ? t('Completed') : t('{0} completed', count)
-  toasts.push('success', message, {
+  // The machine's own text is the contract's English (cross-app semantics section 7); what is
+  // shown is the same sentence from the catalog, in the language in use.
+  toasts.push('success', t('completion.toast', { count: toast.ids.length }), {
     key: TOAST_KEY,
     durationMs: null,
-    action: { label: t(COMPLETION_TOAST_ACTION), onAction: () => undoHandler?.() },
+    action: { label: t('completion.undo'), onAction: () => undoHandler?.() },
     onEngage: (engaged) => completionHold.hoverToast(engaged),
     onClose: () => completionHold.dismissToast(),
   })

@@ -1,15 +1,15 @@
 import { useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { CalendarRange, X } from 'lucide-react'
-import { t } from '@/lib/i18n'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
-import { startOfLocalDay, toLocalDate, type LocalDate } from '@/lib/due-dates'
+import { isNoDueDate, localDateOf, startOfLocalDay, toLocalDate, type LocalDate } from '@/lib/due-dates'
 import { formatDateDisplay, formatSpanChip } from '@/lib/date-display'
 import { useDateFormat } from '@/hooks/use-date-format'
 import { useParserConfig } from '@/hooks/use-parser-config'
 import { readsChineseDates } from '@/lib/task-parser'
 import { MonthCalendar } from './MonthCalendar'
 import {
-  TIME_CHOICES,
+  dayChoiceHint,
   focusStaysInside,
   instantOf,
   parseTimeText,
@@ -18,12 +18,17 @@ import {
   spanDays,
   timeLabel,
   whenText,
+  whenValueOfDue,
   withDate,
   withEndTime,
   withStartTime,
   type WhenParse,
   type WhenValue,
 } from '@/lib/when-logic'
+import { useWeekStart } from '@/hooks/use-week-start'
+import { useWhenChoices } from '@/hooks/use-when-choices'
+import { formatWeekdayDay } from '@/lib/date-display'
+import { dayChoices, moveBy, moveDay, moveStep } from '../../../shared/when-choices'
 
 export interface WhenPanelChange {
   /** True when the pick finishes the job (a quick choice, Enter in the text field). */
@@ -41,6 +46,11 @@ interface WhenPanelProps {
    * 同一天两端都带时刻时写成 Vikunja 的 time block（"13:00–18:00"）。
    */
   withSpan?: boolean
+  /**
+   * The task's stored due date, when the panel edits an existing task: the panel then offers Move
+   * by (cross-app semantics 23.3) while it has a date. Never given while a new task is entered.
+   */
+  moveFrom?: string | null
 }
 
 /**
@@ -53,7 +63,7 @@ interface WhenPanelProps {
  * value as the due date (`11月10日到11月15日`, or the two fields). Picking days then fills the field
  * that is highlighted, starting with the start day.
  */
-export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: WhenPanelProps) {
+export function WhenPanel({ value, onChange, now: nowProp, withSpan = false, moveFrom }: WhenPanelProps) {
   const fmt = useDateFormat()
   // 中文只在「中文」语法模式下读，与任务文本解析用同一个开关（设置页的语法模式）。
   const zhGrammar = readsChineseDates(useParserConfig().syntaxMode)
@@ -79,7 +89,15 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
   /** 日历点下去填哪一头：先开始，再结束。 */
   const [spanTarget, setSpanTarget] = useState<'start' | 'end'>('start')
 
-  const choices = useMemo(() => quickChoices(today, fmt), [today, fmt])
+  const weekStart = useWeekStart()
+  // The account's day choices and times of day (section 23).
+  const whenChoices = useWhenChoices()
+  const { t } = useTranslation()
+  const choices = useMemo(
+    () => dayChoices(whenChoices.days, now, whenChoices.times, weekStart),
+    [whenChoices.days, whenChoices.times, now, weekStart],
+  )
+  const movable = moveFrom && !isNoDueDate(moveFrom) && whenChoices.moveBy.length > 0 ? moveFrom : null
 
   const showDay = (date: LocalDate) => setReveal({ date })
 
@@ -138,14 +156,14 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
 
   const typedHint = (() => {
     if (!text.trim() || text === whenText(selected, now, fmt)) return null
-    if (!typed) return 'No date found'
+    if (!typed) return t('when.noDateFound')
     // 读到时间段就直接报两端（"11月10日 – 11月15日" / "11月13日, 13:00–18:00"）。
     if (typedSpan) {
       const from = typedSpan.startTime ? instantOf(typedSpan.start, typedSpan.startTime) : startOfLocalDay(typedSpan.start)
       const to = typedSpan.endTime ? instantOf(typedSpan.end, typedSpan.endTime) : startOfLocalDay(typedSpan.end)
-      return `${formatSpanChip(from, to, now, fmt)}, Enter to set`
+      return t('when.setHint', { when: formatSpanChip(from, to, now, fmt) })
     }
-    return `${whenText(typed, now, fmt)}, Enter to set`
+    return t('when.setHint', { when: whenText(typed, now, fmt) })
   })()
 
   // --- 时间段 ------------------------------------------------------------------
@@ -153,7 +171,7 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
   /** 当前高亮的那一头：日历填它的日期，下面那排时间片填它的时刻。 */
   const editingStart = spanOn && spanTarget === 'start'
   const spanTime = editingStart ? (selected.span?.time ?? null) : selected.time
-  const timeIsPreset = spanTime !== null && (TIME_CHOICES as readonly string[]).includes(spanTime)
+  const timeIsPreset = spanTime !== null && whenChoices.times.some((choice) => choice.time === spanTime)
 
   /** 设时间：没开时间段时改截止日期的时刻；开了就改高亮那一头。 */
   const setTime = (time: string | null) =>
@@ -200,10 +218,10 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
         <input
           type="text"
           data-autofocus
-          aria-label="Date and time"
+          aria-label={t('when.dateAndTime')}
           aria-describedby={`${ids}-preview`}
-          aria-invalid={typedHint === 'No date found'}
-          placeholder="Type a day, a date or a time"
+          aria-invalid={typedHint === t('when.noDateFound')}
+          placeholder={t('when.typePlaceholder')}
           value={text}
           onChange={(e) => onText(e.target.value)}
           onKeyDown={onTextKey}
@@ -217,19 +235,35 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-1" role="group" aria-label="Quick choices">
-        {choices.map((choice) => (
-          <button
-            key={choice.id}
-            type="button"
-            onClick={() => apply(withDate(selected, choice.date), true)}
-            className="flex min-h-7 items-center justify-between gap-2 rounded-control px-2 py-1 text-left text-meta text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-          >
-            <span>{t(choice.label)}</span>
-            <span className="text-[var(--text-secondary)]">{choice.hint}</span>
-          </button>
-        ))}
-      </div>
+      {choices.length > 0 && (
+        <div className="grid grid-cols-2 gap-x-1" role="group" aria-label={t('when.quickChoices')}>
+          {choices.map((choice) => (
+            <button
+              key={choice.id}
+              type="button"
+              // A choice with its own time sets both; the others keep the time picked.
+              onClick={() => apply(choice.time ? { date: choice.date, time: choice.time } : withDate(selected, choice.date), true)}
+              className="flex min-h-7 items-center justify-between gap-2 rounded-control px-2 py-1 text-left text-meta text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+            >
+              <span>{t(choice.label)}</span>
+              <span className="text-[var(--text-secondary)]">{dayChoiceHint(choice, fmt)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {movable && (
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('when.moveBy')}>
+          {whenChoices.moveBy.map((step) => {
+            const day = moveDay(localDateOf(movable), step, today)
+            return (
+              <TimeChip key={step} pressed={false} onClick={() => apply(whenValueOfDue(moveBy(movable, step, today)), true)}>
+                {`${t(moveStep(step).label)} · ${formatWeekdayDay(startOfLocalDay(day), fmt)}`}
+              </TimeChip>
+            )
+          })}
+        </div>
+      )}
 
       <div className="border-t border-[var(--border-color)] pt-2">
         <MonthCalendar
@@ -242,7 +276,7 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
       </div>
 
       {withSpan && (
-        <div className="border-t border-[var(--border-color)] pt-2" role="group" aria-label="Start and end dates">
+        <div className="border-t border-[var(--border-color)] pt-2" role="group" aria-label={t('Start and end dates')}>
           {!spanOn ? (
             <button
               type="button"
@@ -287,7 +321,7 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
           )}
         </div>
       )}
-      <div className="border-t border-[var(--border-color)] pt-2" role="group" aria-label="Time">
+      <div className="border-t border-[var(--border-color)] pt-2" role="group" aria-label={t('when.time')}>
         {spanOn && (
           <p className="mb-1 px-0.5 text-caption text-[var(--text-secondary)]">
             {t(editingStart ? 'Start time' : 'End time')}
@@ -295,18 +329,18 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false }: W
         )}
         <div className="flex flex-wrap items-center gap-1">
           <TimeChip pressed={spanTime === null} onClick={() => setTime(null)}>
-            None
+            {t('when.none')}
           </TimeChip>
-          {TIME_CHOICES.map((time) => (
+          {whenChoices.times.map(({ name, time }) => (
             <TimeChip key={time} pressed={spanTime === time} onClick={() => setTime(time)}>
-              {timeLabel(time, fmt)}
+              {`${t(name)} ${timeLabel(time, fmt)}`}
             </TimeChip>
           ))}
           <input
             type="text"
-            aria-label="Custom time"
+            aria-label={t('when.customTime')}
             aria-invalid={customInvalid}
-            placeholder={spanTime !== null && !timeIsPreset ? timeLabel(spanTime, fmt) : 'Custom time'}
+            placeholder={spanTime !== null && !timeIsPreset ? timeLabel(spanTime, fmt) : t('when.customTime')}
             value={customTime}
             onChange={(e) => { setCustomTime(e.target.value); setCustomInvalid(false) }}
             onKeyDown={(e) => {

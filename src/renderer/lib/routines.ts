@@ -1,7 +1,7 @@
 // Routine rules live in src/shared/routines.ts (shared with the main-process reminders); this
 // file adds the renderer-only pieces: device identity, view models and display helpers.
 import { toLocalDate } from '../../shared/due-dates'
-import { getLocale, t } from '../../shared/i18n'
+import { currentLanguage, tLegacy as t } from '../../shared/i18n'
 import {
   isSharedRoutine,
   routineOccurrenceKey,
@@ -150,7 +150,7 @@ export function scheduleSummary(definition: RoutineDefinition): string {
   const { weekdays, weekInterval } = definition.schedule
   if (weekdays.length === 0 && weekInterval === 1) return t('Every day')
   // 中文用顿号，英文沿用逗号，避免「周一, 周二」这种夹生写法。
-  const separator = getLocale() === 'zh' ? '、' : ', '
+  const separator = currentLanguage().toLowerCase().startsWith('zh') ? '、' : ', '
   const days = weekdays.length === 0
     ? t('every day')
     : weekdays.map((day) => t(WEEKDAY_SHORT[day - 1] ?? '')).join(separator)

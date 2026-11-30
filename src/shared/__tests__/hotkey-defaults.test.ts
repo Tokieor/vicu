@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { defaultQuickAddHotkey, defaultWakeHotkey, sameAccelerator } from '../hotkey-defaults'
 
 describe('defaultWakeHotkey', () => {
-  it('uses the main modifier of each platform', () => {
+  it('is the same combination on both platforms (macOS Command+Shift+M is Pro’s import)', () => {
     expect(defaultWakeHotkey(false)).toBe('Alt+Shift+M')
-    expect(defaultWakeHotkey(true)).toBe('Command+Shift+M')
+    expect(defaultWakeHotkey(true)).toBe('Alt+Shift+M')
   })
 
   it('does not collide with the Quick Entry / Quick View defaults', () => {
@@ -14,9 +14,9 @@ describe('defaultWakeHotkey', () => {
 })
 
 describe('defaultQuickAddHotkey', () => {
-  it('uses the main modifier of each platform', () => {
+  it('is the same combination on both platforms (macOS Command+Shift+N makes a new event)', () => {
     expect(defaultQuickAddHotkey(false)).toBe('Alt+Shift+N')
-    expect(defaultQuickAddHotkey(true)).toBe('Command+Shift+N')
+    expect(defaultQuickAddHotkey(true)).toBe('Alt+Shift+N')
   })
 
   it('is distinct from the other global defaults on the same platform', () => {

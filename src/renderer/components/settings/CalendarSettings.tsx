@@ -17,11 +17,12 @@ interface CalendarSettingsProps {
   onChange: (partial: Partial<AppConfig>) => void
 }
 
+// 视图名就地翻译（下面的 {t(option.label)}）：表格在模块作用域建，不能在这里调 t。
 const VIEWS: { value: CalendarViewKind; label: string }[] = [
-  { value: 'month', label: 'Month' },
-  { value: 'week', label: 'Week' },
-  { value: 'day', label: 'Day view' },
-  { value: 'agenda', label: 'Agenda' },
+  { value: 'month', label: 'Month' }, // i18n-ignore
+  { value: 'week', label: 'Week' }, // i18n-ignore
+  { value: 'day', label: 'Day view' }, // i18n-ignore
+  { value: 'agenda', label: 'Agenda' }, // i18n-ignore
 ]
 
 /** Settings → General → Calendar. Off by default and per device (docs/calendar-views-plan.md 6). */
@@ -32,10 +33,9 @@ export function CalendarSettings({ config, onChange }: CalendarSettingsProps) {
 
   return (
     <div className="rounded-card border border-[var(--border-color)] bg-[var(--bg-primary)] p-5">
-      <h2 className="mb-1 text-sm font-semibold text-[var(--text-primary)]">Calendar</h2>
+      <h2 className="mb-1 text-sm font-semibold text-[var(--text-primary)]">{t('Calendar')}</h2>
       <p className="mb-4 text-xs text-[var(--text-secondary)]">
-        The month, the week and the agenda over the same tasks. Look and make light changes here; the Plan screen is
-        where a day is laid out.
+        {t('The month, the week and the agenda over the same tasks. Look and make light changes here; the Plan screen is where a day is laid out.')}
       </p>
 
       <label className="flex cursor-pointer items-center gap-2">
@@ -44,14 +44,14 @@ export function CalendarSettings({ config, onChange }: CalendarSettingsProps) {
           data-calendar-enable
           onChange={(event) => onChange({ calendar_enabled: event.target.checked })}
         />
-        <span className="text-sm text-[var(--text-primary)]">Show the calendar in the sidebar</span>
+        <span className="text-sm text-[var(--text-primary)]">{t('Show the calendar in the sidebar')}</span>
       </label>
 
       {enabled && (
         <div className="mt-4 space-y-4 border-t border-[var(--border-color)] pt-4">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-[var(--text-primary)]">Default view</span>
-            <div role="radiogroup" aria-label="Default view" className="flex rounded-full border border-[var(--border-color)] p-0.5">
+            <span className="text-sm text-[var(--text-primary)]">{t('Default view')}</span>
+            <div role="radiogroup" aria-label={t('Default view')} className="flex rounded-full border border-[var(--border-color)] p-0.5">
               {VIEWS.map((option) => (
                 <button
                   key={option.value}
@@ -74,8 +74,8 @@ export function CalendarSettings({ config, onChange }: CalendarSettingsProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-sm text-[var(--text-primary)]">Agenda span</span>
-            <div role="radiogroup" aria-label="Agenda span" className="flex rounded-full border border-[var(--border-color)] p-0.5">
+            <span className="text-sm text-[var(--text-primary)]">{t('Agenda span')}</span>
+            <div role="radiogroup" aria-label={t('Agenda span')} className="flex rounded-full border border-[var(--border-color)] p-0.5">
               {CALENDAR_AGENDA_DAYS.map((days: CalendarAgendaDays) => (
                 <button
                   key={days}
@@ -103,7 +103,7 @@ export function CalendarSettings({ config, onChange }: CalendarSettingsProps) {
               data-calendar-show-completed
               onChange={(event) => onChange({ calendar_show_completed: event.target.checked })}
             />
-            <span className="text-sm text-[var(--text-primary)]">Show completed tasks</span>
+            <span className="text-sm text-[var(--text-primary)]">{t('Show completed tasks')}</span>
           </label>
 
           <label className="flex cursor-pointer items-center gap-2">
@@ -114,7 +114,7 @@ export function CalendarSettings({ config, onChange }: CalendarSettingsProps) {
               onChange={(event) => onChange({ calendar_show_routines: event.target.checked })}
             />
             <span className={cn('text-sm', config.routines_enabled === false ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]')}>
-              Show routines on the week and agenda
+              {t('Show routines on the week and agenda')}
             </span>
           </label>
         </div>

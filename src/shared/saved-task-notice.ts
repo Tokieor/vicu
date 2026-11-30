@@ -1,6 +1,6 @@
 import { isDateOnly, isNoDueDate } from './due-dates'
 import { formatDateDisplay, type DateFormat } from './date-display'
-import { t } from './i18n'
+import { tLegacy as t } from './i18n'
 
 // 「任务已添加」这条系统通知的两行字：Quick Entry 小窗在创建成功后立刻关掉自己，
 // 这条通知是用户唯一能看到的结果确认（main 里的 notifyTaskSavedFromQuickEntry 负责弹出来）。

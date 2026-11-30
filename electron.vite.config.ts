@@ -6,6 +6,12 @@ import { i18nPlugin } from './scripts/i18n-vite-plugin.mjs'
 
 export default defineConfig({
   main: {
+    // The host seam: what differs between the desktop and the web build (see src/main/host).
+    resolve: {
+      alias: {
+        '@host': resolve(__dirname, 'src/main/host')
+      }
+    },
     build: {
       rollupOptions: {
         input: {

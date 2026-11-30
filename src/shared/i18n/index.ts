@@ -1,77 +1,137 @@
-// Vicu 的轻量 i18n 运行时（主进程与渲染进程共用）。
+import { createInstance, type ParseKeys, type TFunction } from 'i18next'
+import { SOURCE_CATALOG, availableLanguages, loadCatalog } from './catalogs'
+import { SOURCE_LANGUAGE, matchLanguage } from './languages'
+
+// The app's text in the reader's language (docs/translating.md for translators, CLAUDE.md
+// "Translations" for the rules in code). One i18next instance per process and window, ready as
+// soon as this module is imported: English is in the bundle, so `t` never has to wait. Main picks
+// the language (src/main/i18n.ts) and the windows follow it (src/renderer/lib/language.ts).
 //
-// 设计要点：
-//   - key 就是英文原文，而不是人造的 key。这样源码里原有的英文可以直接当 key，
-//     编译期（scripts/i18n-vite-plugin.mjs）只把「字典里存在的」文案包成 t()，
-//     英文模式下 t() 原样返回 key，行为与汉化前完全一致。
-//   - 模板字符串的 ${expr} 在字典里归一化为 {0} {1}，t(key, ...args) 负责回填。
-//   - 语言状态是模块级变量，渲染进程切换语言后由根组件重新挂载整棵树（见 main.tsx）。
-import { ZH } from './zh'
+//   import { t } from '../shared/i18n'            anywhere outside React, called when the text is needed
+//   const { t } = useTranslation()                in a component, so it draws again when the language changes
+//
+// Never call `t` at module scope (a table of labels filled at import keeps its first language):
+// keep the key, a `TranslationKey`, and translate where the text is shown.
 
-export type Locale = 'en' | 'zh'
-
-export const LOCALES: readonly Locale[] = ['en', 'zh'] as const
-
-/** 各语言在设置页里的自称，不参与翻译。 */
-export const LOCALE_LABELS: Record<Locale, string> = {
-  en: 'English',
-  zh: '简体中文',
-}
-
-let current: Locale = 'en'
-const listeners = new Set<(locale: Locale) => void>()
-
-export function isLocale(value: unknown): value is Locale {
-  return value === 'en' || value === 'zh'
-}
-
-export function getLocale(): Locale {
-  return current
-}
-
-/** 切换语言，并通知订阅者（渲染进程据此重新挂载、主进程据此重建菜单）。 */
-export function setLocale(next: Locale): void {
-  if (!isLocale(next) || next === current) return
-  current = next
-  for (const listener of listeners) {
-    try {
-      listener(next)
-    } catch {
-      // 单个订阅者出错不影响其他人
-    }
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    defaultNS: 'translation'
+    // Every `t('some.key')` is checked against the English catalog by the compiler.
+    //
+    // 本地分叉加的词条以英文原文为 key（`t('Start and end dates')`），不在 en.json 里，
+    // 这里用一层索引签名放行：命名 key 仍是可见的提示，未知的英文原文 key 也能通过。
+    resources: { translation: typeof SOURCE_CATALOG & Record<string, string> }
   }
 }
 
-export function subscribeLocale(listener: (locale: Locale) => void): () => void {
-  listeners.add(listener)
-  return () => listeners.delete(listener)
-}
+/** A key of `locales/en.json` (plural keys without their `_one` / `_other` ending). */
+export type TranslationKey = ParseKeys
 
-const PLACEHOLDER = /\{(\d+)\}/g
+const NAMESPACE = 'translation'
 
-/** 把 {0} {1} 回填成实际参数。英文模式也必须做，否则模板 key 会露出 "{0}" 字面量。 */
-function interpolate(template: string, args: unknown[]): string {
-  if (args.length === 0) return template
-  return template.replace(PLACEHOLDER, (whole, index: string) => {
-    const arg = args[Number(index)]
-    if (arg === undefined || arg === null) return whole
-    return String(arg)
-  })
+export const i18n = createInstance()
+
+void i18n.init({
+  lng: SOURCE_LANGUAGE,
+  fallbackLng: SOURCE_LANGUAGE,
+  resources: { [SOURCE_LANGUAGE]: { [NAMESPACE]: SOURCE_CATALOG } },
+  // Synchronous: the resources are given, nothing is fetched.
+  initAsync: false,
+  // Text goes into React (which escapes) or native menus and notifications (plain text). A window
+  // that writes HTML itself escapes what it writes, translated or not.
+  interpolation: { escapeValue: false },
+  // An empty translation is a missing one: show the English text.
+  returnEmptyString: false,
+  react: { useSuspense: false },
+})
+
+/** The text for a key in the language in use. Follows `setLanguage`; safe to keep and call later. */
+export const t: TFunction = i18n.t
+
+/** `t` fixed to English: what the cross-app fixtures pin, and what a log or a server reads. */
+export const englishT: TFunction = i18n.getFixedT(SOURCE_LANGUAGE)
+
+let switching: Promise<void> = Promise.resolve()
+
+/**
+ * 本地分叉的词条：2.8 时代以**英文原文为 key** 的中文（`src/shared/i18n/zh.ts`，1814 条）。
+ *
+ * 它们不进 `locales/zh.json`：那个文件只放和 `en.json` 一一对应的命名 key（`nav.inbox`），
+ * 这样上游改词条、加语言时不会和这一批撞在一起。选中文时把它们并进同一个 bundle，
+ * `t('Start and end dates')` 与 `t('nav.calendar')` 于是都能查到中文。
+ * 默认分隔符 '.' 会把带句点的英文原文拆成路径，所以查这一批用 `tLegacy`（keySeparator: false）。
+ */
+async function addLegacyCatalog(tag: string): Promise<void> {
+  if (!tag.toLowerCase().startsWith('zh')) return
+  const { ZH } = await import('./zh')
+  // deep 合并，但不覆盖 locales/zh.json 里的命名 key。
+  i18n.addResourceBundle(tag, NAMESPACE, ZH, true, false)
 }
 
 /**
- * 翻译一段英文文案。字典没命中时原样返回，所以未翻译的文案会保持英文，
- * 不会出现空字符串或 undefined。
+ * Shows `tag` from now on: loads its catalog on first use, then switches. Missing keys, and a
+ * language without a catalog, read English. Calls run one after another, so the last one wins.
  */
-export function t(key: string, ...args: unknown[]): string {
-  const template = current === 'en' ? key : (ZH[key] ?? key)
-  return interpolate(template, args)
+export function setLanguage(tag: string): Promise<void> {
+  switching = switching.then(async () => {
+    if (tag !== SOURCE_LANGUAGE && !i18n.hasResourceBundle(tag, NAMESPACE)) {
+      const catalog = await loadCatalog(tag)
+      if (catalog) i18n.addResourceBundle(tag, NAMESPACE, catalog, true, true)
+      await addLegacyCatalog(tag)
+    }
+    if (i18n.language !== tag) await i18n.changeLanguage(tag)
+  }).catch(() => { /* keep the language in use */ })
+  return switching
 }
 
-/** 字典里是否有这条文案（设置页「语言」一项用它统计覆盖率时可用）。 */
+/** The language in use. */
+export function currentLanguage(): string {
+  return i18n.language || SOURCE_LANGUAGE
+}
+
+/**
+ * 本地分叉的旧写法：`tLegacy('句子 {0}', 值)`。
+ *
+ * 2.8 时代以英文原文为 key 的词条（`locales/zh.json` 里来自原 zh.ts 的部分）都按这个方式取：
+ * 先按 i18next 的默认规则查（命名 key `nav.inbox` 用点号分层），取不到再用 `keySeparator: false`
+ * 把整条字符串当 key 查，最后用位置参数回填 `{0}` `{1}`。取不到词条时返回 key 本身，也就是英文原文。
+ */
+export function tLegacy(key: string, ...args: unknown[]): string {
+  const named = args.length === 1 && typeof args[0] === 'object' && args[0] !== null ? (args[0] as Record<string, unknown>) : null
+  let text = String(i18n.t(key as never, named ?? {}))
+  if (text === key) text = String(i18n.t(key as never, { ...(named ?? {}), keySeparator: false }))
+  if (named !== null || args.length === 0) return text
+  return text.replace(/\{(\d+)\}/g, (match, index) => {
+    const value = args[Number(index)]
+    return value === undefined ? match : String(value)
+  })
+}
+
+/** 词条是否存在（任一语言目录里有这个 key）：DOM 级翻译用它判断要不要动这段文字。 */
 export function hasTranslation(key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(ZH, key)
+  if (i18n.exists(key as never)) return true
+  return i18n.exists(key as never, { keySeparator: false })
 }
 
-/** 字典条目数，测试与调试用。 */
-export const TRANSLATION_COUNT = Object.keys(ZH).length
+/** Runs `listener` after every change of language; returns the function that stops it. */
+export function onLanguageChange(listener: (language: string) => void): () => void {
+  i18n.on('languageChanged', listener)
+  return () => { i18n.off('languageChanged', listener) }
+}
+
+/**
+ * `t` fixed to a language other than the one shown: text Vicu writes for other people is in the
+ * language chosen for it (cross-app semantics 21.19). Loads that catalog on first use; a language
+ * without a catalog, and a key it lacks, reads English.
+ */
+export async function translatorFor(tag: string): Promise<{ language: string; t: TFunction }> {
+  const language = matchLanguage([tag], availableLanguages(false)) ?? SOURCE_LANGUAGE
+  if (language !== SOURCE_LANGUAGE && !i18n.hasResourceBundle(language, NAMESPACE)) {
+    const catalog = await loadCatalog(language)
+    if (catalog) i18n.addResourceBundle(language, NAMESPACE, catalog, true, true)
+  }
+  return { language, t: i18n.getFixedT(language) }
+}
+
+export { availableLanguages } from './catalogs'
+export * from './languages'

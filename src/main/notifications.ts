@@ -1,5 +1,4 @@
-import { app, Notification, nativeImage, BrowserWindow } from 'electron'
-import { join } from 'path'
+import type { BrowserWindow } from 'electron'
 import { loadConfig, type AppConfig } from './config'
 import { MAX_PAGE_SIZE } from './api-v2'
 import { fetchProjects, fetchTaskById, fetchTasks } from './api-client'
@@ -10,17 +9,16 @@ import { getSyncedPrefs } from './synced-preferences'
 import { occurrenceStillOpen, routineRemindsHere, type RoutineReminderContext } from './routine-reminder-rules'
 import { createdById } from '../shared/hidden-tasks'
 import { effectivePermission } from '../shared/collaboration'
-import { getAllStandaloneTasks } from './cache'
-import { getOfflineQueue } from './offline/service'
+import { isTaskClosedLocally, showNotification, standaloneTasks } from '@host/notify'
 import { createTaskReminderScheduler } from './task-reminders'
 import { createWindowActivator } from './notification-activation'
 import { notificationCategory, notificationFilters, overdueDays } from './notification-windows'
 import { addLocalDays, startOfLocalDay, toLocalDate } from '../shared/due-dates'
-import { isSharedRoutine, parseRoutineEnvelope, routineOccurrenceKey, scheduledDateOn, type RoutinePayload } from '../shared/routines'
+import { isSharedRoutine, parseRoutineEnvelope, preferOwnRoutineCarriers, routineOccurrenceKey, scheduledDateOn, type RoutinePayload } from '../shared/routines'
 import { isPlannerEnabled, isRoutinesEnabled } from '../shared/config-types'
-import { getLocale, t } from '../shared/i18n'
+import { currentLanguage, t, tLegacy } from '../shared/i18n'
 import { savedTaskNotice } from '../shared/saved-task-notice'
-import { currentDateFormat } from './date-format'
+import { dateFormatFor, isClockFormat, type DateFormat } from '../shared/date-display'
 
 const NULL_DATE = '0001-01-01T00:00:00Z'
 
@@ -36,39 +34,16 @@ const routineReminderTimers = new Map<string, ReturnType<typeof setTimeout>>()
 // how to bring the window back after the user closed it while the process kept running.
 const windowActivator = createWindowActivator()
 
-/** The user completed or deleted the task here and the offline queue has not told the server yet. */
-function isClosedLocally(taskId: number): boolean {
-  try {
-    return getOfflineQueue().getPending().some((action) =>
-      (action.type === 'delete' && action.taskId === taskId) ||
-      (action.type === 'update' && action.taskId === taskId && action.patch.done === true)
-    )
-  } catch {
-    return false
-  }
-}
-
 // Task reminders: one refresh from the server every 15 minutes (and on focus, resume and after a
 // task changes), one timer per reminder, a re-check when each fires. See ./task-reminders.ts.
 const taskReminders = createTaskReminderScheduler({
   loadConfig,
   fetchTasks,
   fetchTaskById,
-  isClosedLocally,
+  isClosedLocally: isTaskClosedLocally,
   show: (taskId, title, config) => fireTaskReminder(taskId, title, config as AppConfig),
   now: () => Date.now(),
 })
-
-/**
- * Attach failure logging for desktop notifications. On macOS, Electron 42+
- * uses UNNotification which requires a code-signed app — unsigned/dev builds
- * emit `failed` instead of showing the notification.
- */
-function attachNotificationDiagnostics(notification: Notification, context: string): void {
-  notification.on('failed', (_event, error) => {
-    console.warn(`[Notifications] ${context} failed:`, error)
-  })
-}
 
 // --- Public API ---
 
@@ -84,14 +59,6 @@ export function initNotifications(mainWindow: BrowserWindow | null): void {
 /** Update the main-window ref after a recreation without rescheduling timers. */
 export function setNotificationsMainWindow(mainWindow: BrowserWindow | null): void {
   windowActivator.setWindow(mainWindow)
-}
-
-/**
- * 告诉通知层「窗口被关掉后怎么重建」。index.ts 拥有那条路径（读配置、重挂事件），
- * 通知层只在点击时回调它 —— 没有这一步，关闭到托盘后点通知就是死点（D-NOTIF-4）。
- */
-export function setNotificationsWindowRecreate(recreate: (() => BrowserWindow | null) | null): void {
-  windowActivator.setRecreate(recreate)
 }
 
 export function rescheduleNotifications(): void {
@@ -124,10 +91,17 @@ export async function refreshRoutineReminders(): Promise<void> {
   const tasks = result.data as unknown as Array<Record<string, unknown>>
   const context = await reminderContext(tasks)
 
-  for (const task of tasks) {
-    // Archive parts and malformed carriers have no payload and are skipped here.
-    const payload = parseRoutineEnvelope(typeof task.description === 'string' ? task.description : '').payload
-    if (!payload || payload.definition.archived) continue
+  // Archive parts and malformed carriers have no payload and are skipped. Where another member's
+  // carrier has the id of one of the user's own routines, only the user's own reminds (review S-5).
+  const carriers = preferOwnRoutineCarriers(
+    tasks.flatMap((task) => {
+      const payload = parseRoutineEnvelope(typeof task.description === 'string' ? task.description : '').payload
+      return payload ? [{ task: task as Record<string, unknown> & { id: number; created_by?: { id?: unknown } | null }, payload }] : []
+    }),
+    context.me,
+  )
+  for (const { task, payload } of carriers) {
+    if (payload.definition.archived) continue
     if (!routineRemindsHere(task, payload, context)) continue
     const taskId = typeof task.id === 'number' ? task.id : 0
     for (let offset = 0; offset <= 21; offset += 1) {
@@ -195,19 +169,26 @@ export function refreshTaskRemindersOnFocus(): void {
 
 export function sendTestNotification(): void {
   const config = loadConfig()
-  const notification = new Notification({
+  // 测试通知也要能被点：用户拿它验证的就是「点了会不会回到软件」。
+  showNotification({
     title: t('Vicu — Test Notification'),
     body: t('Notifications are working! You will receive task reminders at your scheduled times.'),
     silent: !(config?.notifications_sound ?? true),
-    timeoutType: config?.notifications_persistent ? 'never' : 'default',
-    icon: getIcon(),
+    persistent: !!config?.notifications_persistent,
+    tag: `test:${Date.now()}`,
+    context: 'test notification',
+    click: {},
   })
-  attachNotificationDiagnostics(notification, 'test notification')
-  // 测试通知也要能被点：用户拿它验证的就是「点了会不会回到软件」。
-  notification.on('click', () => {
-    windowActivator.activate()
-  })
-  notification.show()
+}
+
+/**
+ * 日期怎么说：系统区域 + 设置里的时钟制（不经过主进程的 date-format，避免把 electron 拉进 web 闭包）。
+ */
+function notificationDateFormat(): DateFormat {
+  const config = loadConfig()
+  const locale = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US'
+  const clock = config?.clock_format
+  return dateFormatFor(locale, isClockFormat(clock) ? clock : 'system')
 }
 
 /**
@@ -218,19 +199,15 @@ export function sendTestNotification(): void {
  * task in the main window.
  */
 export function notifyTaskSavedFromQuickEntry(task: { title: string; dueDate: string | null; taskId: number | null; queued: boolean }): void {
-  const notice = savedTaskNotice(task, currentDateFormat())
-  const notification = new Notification({
+  const notice = savedTaskNotice(task, notificationDateFormat())
+  showNotification({
     title: notice.title,
     body: notice.body,
     silent: true,
-    icon: getIcon(),
+    tag: `saved:${task.taskId ?? 'queued'}:${Date.now()}`,
+    context: `quick entry saved (${task.taskId ?? 'queued'})`,
+    click: task.taskId !== null ? { taskId: task.taskId } : {},
   })
-  attachNotificationDiagnostics(notification, `quick entry saved (${task.taskId ?? 'queued'})`)
-  notification.on('click', () => {
-    if (task.taskId !== null) windowActivator.navigate('navigate-to-task', task.taskId)
-    else windowActivator.activate()
-  })
-  notification.show()
 }
 
 // --- Scheduling ---
@@ -252,17 +229,14 @@ function schedulePlannerNudge(): void {
     plannerNudgeTimerId = null
     const current = loadConfig()
     if (current?.notifications_enabled && isPlannerEnabled(current) && current.planner_nudge === time) {
-      const notification = new Notification({
-        title: t('Plan tomorrow'),
-        body: t('Set up tomorrow in Plan my day.'),
+      showNotification({
+        title: t('system.notifications.planNudgeTitle'),
+        body: t('system.notifications.planNudgeBody'),
         silent: !current.notifications_sound,
-        icon: getIcon(),
+        tag: `plan-nudge:${toLocalDate(new Date())}`,
+        context: 'plan nudge',
+        click: { route: '/plan' },
       })
-      attachNotificationDiagnostics(notification, 'plan nudge')
-      notification.on('click', () => {
-        windowActivator.navigate('navigate', '/plan')
-      })
-      notification.show()
     }
     schedulePlannerNudge()
   }, next.getTime() - now.getTime())
@@ -361,18 +335,15 @@ async function fireRoutineReminder(
   const config = loadConfig() || configSnapshot
   if (!config.notifications_enabled || !isRoutinesEnabled(config)) return
   const definition = payload.definition
-  const notification = new Notification({
-    title: followUp ? t('Still pending: {0}', definition.name) : definition.name,
-    body: followUp ? t('A gentle follow-up') : t('Routine reminder'),
+  showNotification({
+    title: followUp ? t('system.notifications.routineFollowUpTitle', { name: definition.name }) : definition.name,
+    body: followUp ? t('system.notifications.routineFollowUpBody') : t('system.notifications.routineBody'),
     silent: !(config.notifications_task_reminder_sound ?? config.notifications_sound),
-    timeoutType: (config.notifications_task_reminder_persistent ?? config.notifications_persistent) ? 'never' : 'default',
-    icon: getIcon(),
+    persistent: !!(config.notifications_task_reminder_persistent ?? config.notifications_persistent),
+    tag: `routine:${target.occurrenceKey}:${followUp ? 'followup' : 'primary'}`,
+    context: `routine reminder (${definition.id})`,
+    click: { route: '/routines' },
   })
-  attachNotificationDiagnostics(notification, `routine reminder (${definition.id})`)
-  notification.on('click', () => {
-    windowActivator.navigate('navigate', '/routines')
-  })
-  notification.show()
 }
 
 function localDateAtMinutes(value: string, minutes: number): Date {
@@ -386,20 +357,15 @@ function fireTaskReminder(taskId: number, title: string, configSnapshot: AppConf
   // The master toggle covers task reminders too (D-NOTIF-1).
   if (!config.notifications_enabled) return
 
-  const notification = new Notification({
-    title: t('Reminder: {0}', title),
-    body: t('Task reminder'),
+  showNotification({
+    title: t('system.notifications.taskTitle', { title }),
+    body: t('system.notifications.taskBody'),
     silent: !(config.notifications_task_reminder_sound ?? config.notifications_sound),
-    timeoutType: (config.notifications_task_reminder_persistent ?? config.notifications_persistent) ? 'never' : 'default',
-    icon: getIcon(),
+    persistent: !!(config.notifications_task_reminder_persistent ?? config.notifications_persistent),
+    tag: `task:${taskId}`,
+    context: `task reminder (${taskId})`,
+    click: { taskId },
   })
-  attachNotificationDiagnostics(notification, `task reminder (${taskId})`)
-
-  notification.on('click', () => {
-    windowActivator.navigate('navigate-to-task', taskId)
-  })
-
-  notification.show()
 }
 
 function scheduleAll(): void {
@@ -430,7 +396,7 @@ function scheduleReminder(
 ): void {
   const ms = msUntilTime(timeStr)
   const id = setTimeout(() => {
-    fireReminder(config)
+    fireReminder(config, timeStr)
     // Reschedule for next day
     scheduleReminder(timeStr, setTimer, config)
   }, ms)
@@ -452,7 +418,7 @@ function msUntilTime(timeStr: string): number {
 
 // --- Notification firing ---
 
-async function fireReminder(configSnapshot: AppConfig): Promise<void> {
+async function fireReminder(configSnapshot: AppConfig, slot: string): Promise<void> {
   // Re-read config in case it changed since scheduling
   const config = loadConfig() || configSnapshot
 
@@ -468,11 +434,11 @@ async function fireReminder(configSnapshot: AppConfig): Promise<void> {
   if (allTasks.length <= 3) {
     // Show individual notifications
     for (const task of allTasks) {
-      showTaskNotification(task, config)
+      showTaskNotification(task, config, slot)
     }
   } else {
     // Show summary notification
-    showSummaryNotification(tasks, config)
+    showSummaryNotification(tasks, config, slot)
   }
 }
 
@@ -566,7 +532,7 @@ async function getNotificationTasks(config: AppConfig): Promise<NotificationTask
 
 function getStandaloneNotificationTasks(config: AppConfig): NotificationTasks {
   const result: NotificationTasks = { overdue: [], dueToday: [], upcoming: [] }
-  const tasks = getAllStandaloneTasks()
+  const tasks = standaloneTasks()
 
   const now = new Date()
 
@@ -603,49 +569,38 @@ function getStandaloneNotificationTasks(config: AppConfig): NotificationTasks {
 
 // --- Notification display ---
 
-function showTaskNotification(task: TaskInfo, config: AppConfig): void {
-  const notification = new Notification({
+function showTaskNotification(task: TaskInfo, config: AppConfig, slot: string): void {
+  showNotification({
     title: task.title,
     body: formatDueDate(task.due_date, task.category),
     silent: !config.notifications_sound,
-    timeoutType: config.notifications_persistent ? 'never' : 'default',
-    icon: getIcon(),
+    persistent: !!config.notifications_persistent,
+    tag: `daily:${toLocalDate(new Date())}:${slot}:task:${task.id}`,
+    context: `task notification (${task.id ?? 'unknown'})`,
+    click: typeof task.id === 'number' ? { taskId: task.id } : {},
   })
-  attachNotificationDiagnostics(notification, `task notification (${task.id ?? 'unknown'})`)
-
-  notification.on('click', () => {
-    if (typeof task.id === 'number') windowActivator.navigate('navigate-to-task', task.id)
-    else windowActivator.activate()
-  })
-
-  notification.show()
 }
 
-function showSummaryNotification(tasks: NotificationTasks, config: AppConfig): void {
+function showSummaryNotification(tasks: NotificationTasks, config: AppConfig, slot: string): void {
   const overdueCount = tasks.overdue.length
   const dueTodayCount = tasks.dueToday.length
   const upcomingCount = tasks.upcoming.length
   const total = overdueCount + dueTodayCount + upcomingCount
 
   const parts: string[] = []
-  if (dueTodayCount > 0) parts.push(t('{0} due today', dueTodayCount))
-  if (overdueCount > 0) parts.push(t('{0} overdue', overdueCount))
-  if (upcomingCount > 0) parts.push(t('{0} due tomorrow', upcomingCount))
+  if (dueTodayCount > 0) parts.push(t('system.notifications.summaryDueToday', { count: dueTodayCount }))
+  if (overdueCount > 0) parts.push(t('system.notifications.summaryOverdue', { count: overdueCount }))
+  if (upcomingCount > 0) parts.push(t('system.notifications.summaryDueTomorrow', { count: upcomingCount }))
 
-  const notification = new Notification({
-    title: t('Vicu — {0} task{1} need attention', total, total === 1 ? '' : 's'),
-    body: parts.join(getLocale() === 'zh' ? '、' : ', '),
+  showNotification({
+    title: t('system.notifications.summaryTitle', { count: total }),
+    body: parts.join(currentLanguage().toLowerCase().startsWith('zh') ? '、' : ', '),
     silent: !config.notifications_sound,
-    timeoutType: config.notifications_persistent ? 'never' : 'default',
-    icon: getIcon(),
+    persistent: !!config.notifications_persistent,
+    tag: `daily:${toLocalDate(new Date())}:${slot}:summary`,
+    context: 'summary notification',
+    click: {},
   })
-  attachNotificationDiagnostics(notification, 'summary notification')
-
-  notification.on('click', () => {
-    windowActivator.activate()
-  })
-
-  notification.show()
 }
 
 // --- Helpers ---
@@ -659,17 +614,5 @@ function formatDueDate(dueDateStr: string, category: 'overdue' | 'due_today' | '
 
   if (diffDays <= 0) return t('Due today')
   if (diffDays === 1) return t('Overdue by 1 day')
-  return t('Overdue by {0} days', diffDays)
-}
-
-function getIcon(): Electron.NativeImage | undefined {
-  try {
-    const iconPath = app.isPackaged
-      ? join(process.resourcesPath, 'resources', 'icon.png')
-      : join(app.getAppPath(), 'resources', 'icon.png')
-    const icon = nativeImage.createFromPath(iconPath)
-    return icon.isEmpty() ? undefined : icon
-  } catch {
-    return undefined
-  }
+  return tLegacy('Overdue by {0} days', diffDays)
 }

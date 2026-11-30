@@ -1,6 +1,6 @@
 import { app, Tray, Menu, nativeImage } from 'electron'
 import { join } from 'path'
-import { subscribeLocale, t } from '../shared/i18n'
+import { onLanguageChange, t } from '../shared/i18n'
 import { isMac } from './platform'
 
 let tray: Tray | null = null
@@ -104,27 +104,22 @@ export function createTray(cbs: TrayCallbacks): void {
   }
 
   // The menu is rebuilt when the language changes, so the tray follows the app.
-  unsubscribeLocale = subscribeLocale(() => updateTrayMenu())
+  unsubscribeLocale = onLanguageChange(() => updateTrayMenu())
 }
 
+/** Builds the tray's menu in the language in use; called again when the language changes. */
 export function updateTrayMenu(): void {
   if (!tray || !callbacks) return
 
-  const template: Electron.MenuItemConstructorOptions[] = [
-    { label: t('Show Vicu'), click: () => callbacks!.onShowMainWindow() },
-  ]
-  if (!isMac && callbacks.onHideMainWindow) {
-    template.push({ label: t('Hide Vicu'), click: () => callbacks!.onHideMainWindow?.() })
-  }
-  if (callbacks.isQuickEntryEnabled?.() ?? true) {
-    template.push({ label: t('Quick Entry'), click: () => callbacks!.onShowQuickEntry() })
-  }
-  if (callbacks.isQuickViewEnabled?.() ?? true) {
-    template.push({ label: t('Quick View'), click: () => callbacks!.onShowQuickView() })
-  }
-  template.push({ type: 'separator' }, { label: t('Quit Vicu'), click: () => callbacks!.onQuit() })
+  const contextMenu = Menu.buildFromTemplate([
+    { label: t('tray.show'), click: () => callbacks!.onShowMainWindow() },
+    { label: t('tray.quickEntry'), click: () => callbacks!.onShowQuickEntry() },
+    { label: t('tray.quickView'), click: () => callbacks!.onShowQuickView() },
+    { type: 'separator' },
+    { label: t('tray.quit'), click: () => callbacks!.onQuit() },
+  ])
 
-  tray.setContextMenu(Menu.buildFromTemplate(template))
+  tray.setContextMenu(contextMenu)
 }
 
 export function destroyTray(): void {
@@ -145,7 +140,7 @@ export function hasTray(): boolean {
 export function showTrayHint(): void {
   if (!tray) return
   tray.displayBalloon?.({
-    title: 'Vicu',
+    title: 'Vicu', // i18n-ignore — 产品名
     content: t('Vicu is still running. Click the tray icon to reopen it.'),
   })
 }

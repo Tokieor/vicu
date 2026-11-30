@@ -16,6 +16,8 @@ import {
 } from './hidden-tasks'
 import { DEFAULT_TASK_ORDER, GLOBAL_TASK_ORDER_KEY, parseTaskOrder, type TaskOrderKey } from './task-order'
 import { readDefaultLength, readPlannerHours } from './time-blocks'
+import { WHEN_DAYS_KEY, WHEN_MOVE_BY_KEY, WHEN_TIMES_KEY, readDays, readMoveBy, readTimes } from './when-choices'
+import { WEEK_START_KEY, readWeekStart } from './week-start'
 import {
   CATEGORY_KEY_PREFIX,
   categoryIdOfKey,
@@ -24,7 +26,7 @@ import {
   readCategoryPref,
   readProjectCategoryPref,
 } from './project-categories'
-import { t } from './i18n'
+import { tLegacy } from './i18n'
 
 export const SYNCED_PREFS_VERSION = 1
 
@@ -163,6 +165,22 @@ export function readTaskOrderPref(value: unknown): TaskOrderKey {
   return parseTaskOrder(value)
 }
 
+/**
+ * Completed tasks in a project (section 12.6): `true` ends every project's list, the Inbox's
+ * included, with a folded Completed row. Off is no entry or `null`; any other value acts as off.
+ */
+export const PROJECTS_SHOW_DONE_KEY = 'projects.show_done'
+
+/** Whether projects end with their Completed row: only `true` turns it on. */
+export function readProjectsShowDone(value: unknown): boolean {
+  return value === true
+}
+
+/** The value a device writes for the switch: `true` on, `null` off (the default is never written). */
+export function projectsShowDoneValue(on: boolean): true | null {
+  return on ? true : null
+}
+
 /** The local date the last weekly review was finished (section 14.7): `"YYYY-MM-DD"`. */
 export const WEEKLY_REVIEW_LAST_KEY = 'weekly_review.last'
 
@@ -292,9 +310,14 @@ export function readSyncedPlaces(values: Readonly<Record<string, unknown>>): Syn
   return places.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
 }
 
-/** "Arrive: Home" or "Leave: Work". */
+/**
+ * "Arrive: Home" 或 "Leave: Work"。
+ *
+ * 这两个词条以英文原文为 key、用位置参数占位（2.8 的写法，词条在 shared/i18n/zh.ts），
+ * 所以走 `tLegacy`：i18next 的 `t` 会把第二个字符串参数当成 defaultValue，直接吐出地名。
+ */
 export function locationReminderLabel(trigger: LocationTrigger, placeName: string): string {
-  return trigger === 'arrive' ? t('Arrive: {0}', placeName) : t('Leave: {0}', placeName)
+  return trigger === 'arrive' ? tLegacy('Arrive: {0}', placeName) : tLegacy('Leave: {0}', placeName)
 }
 
 // Shared routines, per person (section 6.9): this account's reminders of a routine someone shared,
@@ -348,8 +371,14 @@ export function readSyncedPref(values: Readonly<Record<string, unknown>>, key: s
   if (key === INBOX_PROJECT_ID_KEY) return readInboxProjectId(value)
   if (key === GLOBAL_TASK_ORDER_KEY) return readTaskOrderPref(value)
   if (key === WEEKLY_REVIEW_LAST_KEY) return readWeeklyReviewLast(value)
+  if (key === PROJECTS_SHOW_DONE_KEY) return readProjectsShowDone(value)
+  if (key === WEEK_START_KEY) return readWeekStart(value)
   if (key === PLANNER_DEFAULT_LENGTH_KEY) return readDefaultLength(value)
   if (key === PLANNER_HOURS_KEY) return readPlannerHours(value)
+  // The When choices (section 23).
+  if (key === WHEN_TIMES_KEY) return readTimes(value)
+  if (key === WHEN_DAYS_KEY) return readDays(value)
+  if (key === WHEN_MOVE_BY_KEY) return readMoveBy(value)
   if (/^task_order\.project\.\d+$/.test(key)) return value === undefined || value === null ? null : parseTaskOrder(value)
   if (placeIdOfKey(key) !== null) return readPlacePref(value)
   if (taskIdOfLocationReminderKey(key) !== null) return readLocationReminderPref(value)

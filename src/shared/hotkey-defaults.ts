@@ -8,9 +8,13 @@
  *
  * 和快速录入（Alt+Shift+V）/ 快速查看（Alt+Shift+B）凑成同一组组合键，
  * 但用 M（main window）区分，默认值之间不会互相抢占。
+ *
+ * 3.0 起两个平台都用 Alt+Shift+M：macOS 的 Command+Shift+M 是上游 Pro 的
+ * 「导入会议笔记」（见 lib/voice/shortcut-conflicts.ts 的 APP_SHORTCUTS），
+ * 默认值撞上应用内快捷键会被提示，等于开箱即坏。Electron 在 macOS 上把 Alt 当 Option。
  */
-export function defaultWakeHotkey(isMac: boolean): string {
-  return isMac ? 'Command+Shift+M' : 'Alt+Shift+M'
+export function defaultWakeHotkey(_isMac: boolean): string {
+  return 'Alt+Shift+M'
 }
 
 /**
@@ -18,9 +22,11 @@ export function defaultWakeHotkey(isMac: boolean): string {
  *
  * 触发后只弹出快速录入小窗（输入框 + 日期/提醒/优先级等工具条），主窗口在前台时
  * 则直接进入主窗口内的新建任务状态。用 N（new task）区分，与 V/B/M 不冲突。
+ *
+ * 同样两个平台一致：macOS 的 Command+Shift+N 是上游的「新建日程」。
  */
-export function defaultQuickAddHotkey(isMac: boolean): string {
-  return isMac ? 'Command+Shift+N' : 'Alt+Shift+N'
+export function defaultQuickAddHotkey(_isMac: boolean): string {
+  return 'Alt+Shift+N'
 }
 
 /**

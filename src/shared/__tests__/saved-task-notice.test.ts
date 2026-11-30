@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { formatDateDisplay, type DateFormat } from '../date-display'
-import { setLocale } from '../i18n'
+import { setLanguage } from '../i18n'
 import { savedTaskNotice } from '../saved-task-notice'
 
 // Quick Entry 关窗之后唯一的结果反馈（src/main/notifications.ts 负责把它弹出来）。
@@ -11,7 +11,7 @@ const now = new Date(2026, 10, 11, 9, 0) // 11 月 11 日 09:00（本地时间�
 const tomorrow3pm = new Date(2026, 10, 12, 15, 0).toISOString()
 const dateOnlyToday = new Date(2026, 10, 11, 23, 59, 59, 0).toISOString()
 
-afterEach(() => setLocale('en'))
+afterEach(async () => { await setLanguage('en') })
 
 describe('savedTaskNotice', () => {
   it('says the task was added, with the title on the first line', () => {
@@ -46,8 +46,8 @@ describe('savedTaskNotice', () => {
     }
   })
 
-  it('is translated', () => {
-    setLocale('zh')
+  it('is translated', async () => {
+    await setLanguage('zh')
     const notice = savedTaskNotice({ title: '开会 工作', dueDate: tomorrow3pm, queued: false }, { locale: 'zh-CN', hour12: false }, now)
     expect(notice.title).toBe('已添加任务')
     expect(notice.body.split('\n')[0]).toBe('开会 工作')

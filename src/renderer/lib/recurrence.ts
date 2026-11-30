@@ -1,4 +1,4 @@
-import { t } from '../../shared/i18n'
+import { tLegacy as t } from '../../shared/i18n'
 
 const DAY = 86400
 const WEEK = 604800

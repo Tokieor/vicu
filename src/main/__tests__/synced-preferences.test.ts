@@ -204,20 +204,24 @@ describe('synced preferences', () => {
     await vi.waitFor(() => expect(documentOf(7).entries['location_reminder.42'].value).toBeNull())
   })
 
-  it('writes task templates and subtask orders (sections 18 and 19)', async () => {
+  it('writes task templates and where done subtasks show; clears a version 1 subtask order (sections 18 and 19)', async () => {
     writeConfig({ inbox_project_id: 0 })
     const service = await loadService()
 
-    service.setSyncedPreferences({ 'template.abc': { title: 'Trip', from_the_future: 1 }, 'subtask_order.12': [3, 1, 2] })
+    service.setSyncedPreferences({ 'template.abc': { title: 'Trip', from_the_future: 1 }, 'subtask_done.12': 'end' })
     expect(service.getSyncedPrefs().values['template.abc']).toEqual({ title: 'Trip', from_the_future: 1 })
-    expect(service.getSyncedPrefs().values['subtask_order.12']).toEqual([3, 1, 2])
-    service.setSyncedPreferences({ 'template.abc': null, 'subtask_order.12': null })
+    expect(service.getSyncedPrefs().values['subtask_done.12']).toBe('end')
+    service.setSyncedPreferences({ 'template.abc': null, 'subtask_done.12': 'hide', 'subtask_order.12': null })
     expect(service.getSyncedPrefs().values['template.abc']).toBeNull()
+    expect(service.getSyncedPrefs().values['subtask_done.12']).toBe('hide')
 
     expect(() => service.setSyncedPreference('template.abc', { title: '  ' })).toThrow()
     expect(() => service.setSyncedPreference('template.', { title: 'A' })).toThrow()
-    expect(() => service.setSyncedPreference('subtask_order.12', [1, 'a'])).toThrow()
-    expect(() => service.setSyncedPreference('subtask_order.x', [1])).toThrow()
+    // Version 1 of the subtask order is only ever cleared now.
+    expect(() => service.setSyncedPreference('subtask_order.12', [3, 1, 2])).toThrow()
+    expect(() => service.setSyncedPreference('subtask_order.x', null)).toThrow()
+    expect(() => service.setSyncedPreference('subtask_done.12', 'top')).toThrow()
+    expect(() => service.setSyncedPreference('subtask_done.x', 'end')).toThrow()
   })
 
   it('writes project categories, several keys in one change (section 13)', async () => {
@@ -370,5 +374,15 @@ describe('project icons (section 11.3)', () => {
     expect(isWritablePref('project_icon.5', 'rocket')).toBe(false)
     expect(isWritablePref('project_icon.0', 'none')).toBe(false)
     expect(isWritablePref('project_icon.x', 'none')).toBe(false)
+  })
+})
+
+describe('completed tasks in a project (section 12.6)', () => {
+  it('takes true or null for projects.show_done and nothing else', async () => {
+    const { isWritablePref } = await loadService()
+    expect(isWritablePref('projects.show_done', true)).toBe(true)
+    expect(isWritablePref('projects.show_done', null)).toBe(true)
+    expect(isWritablePref('projects.show_done', false)).toBe(false)
+    expect(isWritablePref('projects.show_done', 'true')).toBe(false)
   })
 })

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { quickAddHotkeyConflict, voiceHotkeyConflict, wakeHotkeyConflict } from '../shortcut-conflicts'
+import { defaultQuickAddHotkey, defaultWakeHotkey } from '../../../../shared/hotkey-defaults'
 
 describe('voiceHotkeyConflict', () => {
   it('accepts a free combination next to the default Quick Entry and Quick View hotkeys', () => {
@@ -41,7 +42,8 @@ describe('wakeHotkeyConflict', () => {
     const win = { quick_entry_enabled: true, quick_entry_hotkey: 'Alt+Shift+V', quick_view_enabled: true, quick_view_hotkey: 'Alt+Shift+B' }
     expect(wakeHotkeyConflict('Alt+Shift+M', win, false)).toBeNull()
     const mac = { quick_entry_enabled: true, quick_entry_hotkey: 'Command+Shift+Space', quick_view_enabled: true, quick_view_hotkey: 'Command+Shift+B' }
-    expect(wakeHotkeyConflict('Command+Shift+M', mac, true)).toBeNull()
+    // 默认值本身不能和自己抢：macOS 上它们不撞应用内快捷键（见 hotkey-defaults.ts）。
+    expect(wakeHotkeyConflict(defaultWakeHotkey(true), mac, true)).toBeNull()
   })
 
   it('reports a clash with an enabled Quick Entry hotkey, in either modifier order', () => {
@@ -74,7 +76,7 @@ describe('wakeHotkeyConflict', () => {
 describe('quickAddHotkeyConflict', () => {
   it('accepts its own default next to the other defaults', () => {
     expect(quickAddHotkeyConflict('Alt+Shift+N', {}, false)).toBeNull()
-    expect(quickAddHotkeyConflict('Command+Shift+N', {}, true)).toBeNull()
+    expect(quickAddHotkeyConflict(defaultQuickAddHotkey(true), {}, true)).toBeNull()
   })
 
   it('reports a clash with a global shortcut registered before it', () => {

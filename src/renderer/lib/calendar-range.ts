@@ -16,7 +16,7 @@ import type { CalendarViewKind } from '../../shared/config-types'
 import { blockOf } from '../../shared/time-blocks'
 import type { DateFormat } from '../../shared/date-display'
 import { taskDays, type CalendarTaskFields } from './calendar-items'
-import { getLocale, type Locale } from '../../shared/i18n'
+import { currentLanguage } from '../../shared/i18n'
 
 /** A month is always six weeks long, so turning the page never changes the grid's height. */
 export const MONTH_GRID_WEEKS = 6
@@ -157,9 +157,14 @@ export function monthLabel(localDate: LocalDate, locale: string): string {
  * The locale dates are written in, taken from the app's language so a Chinese session reads
  * "2026年11月" without a second table of month names.
  */
-export const CALENDAR_LOCALE_TAGS: Record<Locale, string> = { en: 'en-US', zh: 'zh-CN' }
+export const CALENDAR_LOCALE_TAGS: Record<'en' | 'zh', string> = { en: 'en-US', zh: 'zh-CN' }
 
-export function localeFor(locale: Locale = getLocale()): string {
+/** 当前界面语言是否中文：日期标题按它挑月份名的写法。 */
+export function isChineseLanguage(): boolean {
+  return currentLanguage().toLowerCase().startsWith('zh')
+}
+
+export function localeFor(locale: 'en' | 'zh' = isChineseLanguage() ? 'zh' : 'en'): string {
   return CALENDAR_LOCALE_TAGS[locale] ?? CALENDAR_LOCALE_TAGS.en
 }
 

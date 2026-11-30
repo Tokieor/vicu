@@ -1,72 +1,68 @@
-// 渲染进程侧的 i18n 入口：在 shared/i18n 之上补上持久化与 React 订阅。
-// 所有被编译期插桩的组件都从这里 import t（见 scripts/i18n-vite-plugin.mjs）。
-import { useEffect, useState } from 'react'
+// 兼容层：上游 3.0 改用 i18next + locales/*.json 的词条目录，本地组件仍使用
+// `t` / `useLocale` / `changeLocale`，这里把两者接起来。
+//
+// 本地词条（locales/zh.json 里来自原 zh.ts 的部分）以英文原文为 key，句子里可能带点号，
+// 所以调用时关掉 keySeparator；上游的命名 key（如 `nav.inbox`）走各自的 useTranslation。
+import { useSyncExternalStore } from 'react'
 
-import {
-  getLocale,
-  isLocale,
-  setLocale as setLocaleRuntime,
-  subscribeLocale,
-  t,
-  type Locale,
-} from '../../shared/i18n'
+import { currentLanguage, onLanguageChange, t as i18nextT } from '../../shared/i18n'
 
-export { getLocale, isLocale, subscribeLocale, t, LOCALES, LOCALE_LABELS, TRANSLATION_COUNT, hasTranslation } from '../../shared/i18n'
-export type { Locale }
+export type Locale = 'en' | 'zh'
 
-const STORAGE_KEY = 'vicu.locale'
+export const LOCALES: readonly Locale[] = ['en', 'zh'] as const
 
-function systemLocale(): Locale {
-  try {
-    return navigator.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en'
-  } catch {
-    return 'en'
-  }
+/** 各语言在设置页里的自称，不参与翻译。 */
+export const LOCALE_LABELS: Record<Locale, string> = {
+  en: 'English',
+  zh: '简体中文',
 }
 
-/** 已保存的语言；没有保存过就跟随系统（首次启动）。 */
-export function storedLocale(): Locale {
-  try {
-    const value = localStorage.getItem(STORAGE_KEY)
-    if (isLocale(value)) return value
-  } catch {
-    // 隐私模式等场景下 localStorage 可能不可用
-  }
-  return systemLocale()
+export function isLocale(value: unknown): value is Locale {
+  return value === 'en' || value === 'zh'
 }
 
-/** 通知主进程：应用菜单在那边构建，得跟着一起变。 */
-function notifyMain(locale: Locale): void {
-  try {
-    void window.api?.setLocale?.(locale)
-  } catch {
-    // 测试环境没有 preload 桥，忽略
-  }
+/** 当前语言；上游支持更多语言，非中文一律按英文处理。 */
+export function getLocale(): Locale {
+  return currentLanguage().toLowerCase().startsWith('zh') ? 'zh' : 'en'
 }
 
-/** 在首屏渲染前调用，让第一次绘制就是正确的语言。 */
-export function initLocale(): Locale {
-  const locale = storedLocale()
-  setLocaleRuntime(locale)
-  notifyMain(locale)
-  return locale
+// 上游的 t 是 i18next 的严格类型（key 必须来自 en.json），本地词条的 key 是英文原文。
+const translate = i18nextT as unknown as (key: string, options?: Record<string, unknown>) => string
+
+/**
+ * 取一段文案。支持两种调用：
+ *   - 本地老写法 `t('句子 {0}', 值)`：位置参数回填 `{0}`；
+ *   - 上游新写法 `t('taskActions.sortedBy', { order })`：命名参数交给 i18next 插值。
+ * 查找顺序：先按 i18next 的默认规则（命名 key `nav.inbox` 用点号分层），取不到再用
+ * `keySeparator: false` 当整条 key 查（本地词条以英文原文为 key）。都没有时 i18next
+ * 原样返回 key，也就是英文原文。
+ */
+export function t(key: string, ...args: unknown[]): string {
+  const named = args.length === 1 && typeof args[0] === 'object' && args[0] !== null ? (args[0] as Record<string, unknown>) : null
+  let text = String(translate(key, named ?? {}))
+  if (text === key) text = String(translate(key, { ...(named ?? {}), keySeparator: false }))
+  if (named !== null || args.length === 0) return text
+  return text.replace(/\{(\d+)\}/g, (match, index) => {
+    const value = args[Number(index)]
+    return value === undefined ? match : String(value)
+  })
 }
 
-/** 切换语言：写盘 + 通知订阅者（根组件据此重新挂载整棵树）+ 同步主进程菜单。 */
 export function changeLocale(next: Locale): void {
   if (!isLocale(next)) return
-  try {
-    localStorage.setItem(STORAGE_KEY, next)
-  } catch {
-    // 写不进去也不影响本次会话
-  }
-  setLocaleRuntime(next)
-  notifyMain(next)
+  // 写入主进程的配置（与上游语言设置同一个入口），主进程再广播给所有窗口。
+  void window.api?.saveConfigPatch?.({ language: next })
 }
 
-/** 订阅当前语言，语言变化时组件重新渲染。 */
+/** 语言由主进程在首屏前初始化（main.tsx 的 initLanguage），这里只回答当前值。 */
+export function initLocale(): Locale {
+  return getLocale()
+}
+
+function subscribe(listener: () => void): () => void {
+  return onLanguageChange(() => listener())
+}
+
 export function useLocale(): Locale {
-  const [locale, setLocalLocale] = useState<Locale>(getLocale)
-  useEffect(() => subscribeLocale(setLocalLocale), [])
-  return locale
+  return useSyncExternalStore(subscribe, getLocale, getLocale)
 }

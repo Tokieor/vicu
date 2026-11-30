@@ -1,6 +1,6 @@
 import type { OfflineFailedItemView, OfflineQueueItemView, OfflineQueueSnapshot } from '../../shared/offline-queue-types'
 // 主进程的离线附件测试也会 import 这个模块，所以走 shared 的 t（不依赖 DOM 与 React）
-import { t } from '../../shared/i18n'
+import { tLegacy as t } from '../../shared/i18n'
 
 /**
  * Files attached while the server could not be reached (issue 104): the words the app uses for them,

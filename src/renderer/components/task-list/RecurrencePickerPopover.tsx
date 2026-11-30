@@ -1,4 +1,6 @@
 import { useState, type RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TranslationKey } from '../../../shared/i18n'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
@@ -8,6 +10,7 @@ import {
   getPresetValues,
 } from '@/lib/recurrence'
 import { Popover, type PopoverCloseReason } from '../overlay/Popover'
+import { RepeatRuleFields } from '../pro/RepeatRuleFields'
 
 interface RecurrencePickerPopoverProps {
   anchorRef: RefObject<HTMLElement | null>
@@ -15,6 +18,8 @@ interface RecurrencePickerPopoverProps {
   repeatMode: number
   onRecurrenceChange: (repeatAfter: number, repeatMode: number) => void
   onClose: (reason?: PopoverCloseReason) => void
+  /** The task, for Pro's repeat rule (ends and catching up); without one the rule is not offered. */
+  taskId?: number
 }
 
 type CustomUnit = 'days' | 'weeks'
@@ -28,7 +33,9 @@ export function RecurrencePickerPopover({
   repeatMode,
   onRecurrenceChange,
   onClose,
+  taskId,
 }: RecurrencePickerPopoverProps) {
+  const { t } = useTranslation()
   const activePreset = detectRecurrencePreset(repeatAfter, repeatMode)
   const hasRecurrence = activePreset !== 'none'
 
@@ -108,7 +115,7 @@ export function RecurrencePickerPopover({
                 : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
             )}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
         <button
@@ -124,7 +131,7 @@ export function RecurrencePickerPopover({
               : 'text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
           )}
         >
-          Custom...
+          {t('task.recurrence.custom')}
         </button>
       </div>
 
@@ -132,7 +139,7 @@ export function RecurrencePickerPopover({
       {showCustom && (
         <div className="mt-2 border-t border-[var(--border-color)] pt-2">
           <div className="flex items-center gap-1.5">
-            <span className="text-xs text-[var(--text-secondary)]">Every</span>
+            <span className="text-xs text-[var(--text-secondary)]">{t('task.recurrence.every')}</span>
             <input
               type="number"
               aria-label={t('Repeat every')}
@@ -160,7 +167,7 @@ export function RecurrencePickerPopover({
               onChange={(e) => setFromCompletion(e.target.checked)}
               className="h-3 w-3 rounded-control border-[var(--border-color)] accent-[var(--accent-blue)]"
             />
-            <span className="text-caption text-[var(--text-secondary)]">From completion date</span>
+            <span className="text-caption text-[var(--text-secondary)]">{t('task.recurrence.fromCompletion')}</span>
           </label>
 
           <button
@@ -168,10 +175,11 @@ export function RecurrencePickerPopover({
             onClick={applyCustom}
             className="mt-2 w-full rounded-control bg-accent-fill px-2 py-1.5 text-xs text-on-accent hover:opacity-90"
           >
-            Apply
+            {t('task.recurrence.apply')}
           </button>
         </div>
       )}
+      {hasRecurrence && taskId !== undefined && taskId > 0 && <RepeatRuleFields taskId={taskId} />}
     </Popover>
   )
 }

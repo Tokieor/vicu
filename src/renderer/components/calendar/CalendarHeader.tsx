@@ -4,11 +4,12 @@ import { cn } from '@/lib/cn'
 import { t } from '@/lib/i18n'
 import type { CalendarViewKind } from '@/lib/vikunja-types'
 
+// 视图名就地翻译（下面的 {t(option.label)}）：表格在模块作用域建，不能在这里调 t。
 const VIEWS: { value: CalendarViewKind; label: string }[] = [
-  { value: 'month', label: 'Month' },
-  { value: 'week', label: 'Week' },
-  { value: 'day', label: 'Day view' },
-  { value: 'agenda', label: 'Agenda' },
+  { value: 'month', label: 'Month' }, // i18n-ignore
+  { value: 'week', label: 'Week' }, // i18n-ignore
+  { value: 'day', label: 'Day view' }, // i18n-ignore
+  { value: 'agenda', label: 'Agenda' }, // i18n-ignore
 ]
 
 interface CalendarHeaderProps {

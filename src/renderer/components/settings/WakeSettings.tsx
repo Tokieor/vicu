@@ -28,23 +28,23 @@ export function WakeSettings({ config, onChange, hotkeyWarnings }: WakeSettingsP
 
   return (
     <div className="rounded-card border border-[var(--border-color)] bg-[var(--bg-primary)] p-5">
-      <h2 className="text-sm font-semibold text-[var(--text-primary)]">Wake window</h2>
+      <h2 className="text-sm font-semibold text-[var(--text-primary)]">{t('Wake window')}</h2>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        Press it anywhere — while Vicu is minimized or hidden in the system tray — to bring the main window back to the front. Clear it to turn the shortcut off.
+        {t('Press it anywhere — while Vicu is minimized or hidden in the system tray — to bring the main window back to the front. Clear it to turn the shortcut off.')}
       </p>
       <p className="mt-1 text-xs text-[var(--text-secondary)]">
-        The key is registered with the system, so it works while another application is in front. If something else already uses it, pick another combination.
+        {t('The key is registered with the system, so it works while another application is in front. If something else already uses it, pick another combination.')}
       </p>
 
       <div className="mt-4">
-        <label className="mb-1 block text-xs text-[var(--text-secondary)]">Shortcut (works while Vicu is hidden)</label>
+        <label className="mb-1 block text-xs text-[var(--text-secondary)]">{t('Shortcut (works while Vicu is hidden)')}</label>
         <HotkeyRecorder
           value={hotkey}
           onChange={(value) => onChange({ wake_hotkey: value })}
           onClear={() => onChange({ wake_hotkey: '' })}
           defaultValue={fallback}
           emptyText="Not set"
-          label="Wake window shortcut"
+          label={t('Wake window shortcut')}
           warning={conflict !== null || failed}
         />
         {conflict && <p className="mt-1 text-xs text-status-today">{conflict}</p>}
