@@ -19,31 +19,12 @@ import {
   fetchTasks,
   createTask,
   updateTask,
-  patchTaskJson,
-  deleteTask,
   fetchTaskById,
-  createTaskRelation,
-  deleteTaskRelation,
-  fetchProjects,
-  fetchProjectsAndSavedFilters,
-  fetchProjectById,
-  createProject,
-  updateProject,
-  deleteProject,
-  fetchLabels,
-  addLabelToTask,
-  removeLabelFromTask,
-  createLabel,
-  updateLabel,
-  deleteLabel,
   testConnection,
   fetchProjectViews,
   fetchViewTasks,
-  updateTaskPosition,
-  fetchTaskAttachments,
   uploadTaskAttachment,
   checkUploadSize as checkSize,
-  deleteTaskAttachment,
   downloadTaskAttachment,
 } from './api-client'
 import { loadFileForUpload } from './upload-file'
@@ -95,7 +76,6 @@ import {
   setQuickEntryHeight,
   setViewerHeight,
   getMainWindow,
-  getQuickEntryWindow,
   getQuickViewWindow,
   applyQuickEntrySettings,
   syncTrayWithConfig,
@@ -289,202 +269,10 @@ export function registerIpcHandlers(): void {
   registerVoiceIpc()
   registerAiIpc()
 
-  // Tasks
-  handleTrusted('fetch-tasks', (_event, params: Record<string, unknown>) => {
-    return fetchTasks(params)
-  })
-
-  // The routine carriers (hidden done tasks): fetched by their remembered ids, new ones found with
-  // a marker search, never by listing every done task (D-NOTIF-3, D-RT-2).
-  handleTrusted('fetch-routine-carriers', () => {
-    return loadRoutineCarriers()
-  })
-
-  // Hidden tasks are read and written only when the signed-in user created them (cross-app
-  // semantics 10.3); the renderer's routine archive asks who that is.
-  handleTrusted('account:own-user-id', async () => (await ensureKnownUserId()) ?? null)
-
-  handleTrusted('create-task', async (_event, projectId: number, task: Record<string, unknown>) => {
-    const result = await sendSerially(() => createTask(projectId, task))
-    if (result.success) {
-      notifyViewerSync()
-      // A new routine or custom-list carrier changes what the counts subtract: everything is asked again.
-      invalidateProjectCounts(rememberCreatedTask(result.data) ? undefined : projectId)
-    }
-    return result
-  })
-
-  // `patch` holds only the writable fields that changed (see src/shared/merge-patches.ts);
-  // the API client reduces it to the PATCH schema once more before sending. Like the other task
-  // writes below, it goes through the write gate: while changes for the task wait in the offline
-  // queue a newer one joins the queue instead of overtaking them, and with `options.queue` a change
-  // the server cannot take is queued here (see offline/task-writes.ts).
-  handleTrusted('update-task', async (event, id: number, patch: Record<string, unknown>, options?: unknown) => {
-    // completedDue / baseDescription 决定要不要先读一遍任务（重复任务的完成、笔记的两处改动，
-    // 见 offline/task-writes.ts 的 update），所以这里连 fetchTaskById 一起交给写入规格。
-    const { queue, title, completedDue, baseDescription } = parseTaskWriteOptions(options)
-    const checks = { completedDue, baseDescription }
-    const deps = taskWriteDeps()
-    const outcome = await writeTask(
-      deps,
-      taskWrites.update(deps.queue, { updateTask, fetchTaskById }, id, patch, title, checks),
-      { queue },
-    )
-    if (outcome.kind === 'sent') {
-      notifyViewerSync()
-      notifyMainWindow(event.sender.id)
-      // A completion, a reopening or a move changes the progress of the task's project (both
-      // projects after a move, which the response does not tell: everything is asked again).
-      if ('project_id' in patch) invalidateProjectCounts()
-      else if ('done' in patch) invalidateProjectCounts(projectIdOf(outcome.result.data))
-    }
-    return taskWriteReply(outcome)
-  })
-
-  // A JSON Patch of a routine carrier or archive part (cross-app semantics 6.8): a test of the
-  // description the renderer read, then the new values. It needs the server's answer (a 422 means
-  // another device wrote the task since, and the renderer reads, merges and sends again), so it is
-  // never queued and is refused while changes for the task wait in the queue.
-  handleTrusted('patch-task-json', async (event, id: unknown, operations: unknown) => {
-    if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || !isJsonPatch(operations)) {
-      return { success: false as const, error: 'Invalid task patch' }
-    }
-    const deps = taskWriteDeps()
-    const outcome = await writeTask(deps, {
-      taskId: id,
-      send: () => patchTaskJson(id, operations),
-      enqueue: () => Promise.reject(new Error('A routine write is never queued')),
-    })
-    if (outcome.kind === 'sent') {
-      notifyViewerSync()
-      notifyMainWindow(event.sender.id)
-      // A routine that moved between projects changes what both projects' counts subtract.
-      invalidateProjectCounts(operations.some((op) => op.path === '/project_id') ? undefined : projectIdOf(outcome.result.data))
-    }
-    return taskWriteReply(outcome)
-  })
-
-  handleTrusted('delete-task', async (_event, id: number, options?: unknown) => {
-    const { queue, title } = parseTaskWriteOptions(options)
-    const deps = taskWriteDeps()
-    const outcome = await writeTask(deps, taskWrites.delete(deps.queue, { deleteTask }, id, title), { queue })
-    if (outcome.kind === 'sent') {
-      notifyViewerSync()
-      forgetDeletedTask(id)
-      invalidateProjectCounts()
-    }
-    return taskWriteReply(outcome)
-  })
-
-  handleTrusted('fetch-task-by-id', (_event, id: number) => {
-    return fetchTaskById(id)
-  })
-
   registerCalendarIpc()
 
   // Print
   handleTrusted('print-html', (_event, html: string) => printHtml(html))
-
-  // Relations, labels, attachments and projects all change what Quick View shows (subtasks that
-  // block completing, label filters, hidden projects), so each successful change refreshes it the
-  // same way a task change does (D-IPC-4).
-  handleTrusted('create-task-relation', async (_event, taskId: number, otherTaskId: number, relationKind: string) => {
-    return refreshViewerOnSuccess(await sendSerially(() => createTaskRelation(taskId, otherTaskId, relationKind)))
-  })
-
-  handleTrusted('delete-task-relation', async (_event, taskId: number, relationKind: string, otherTaskId: number) => {
-    return refreshViewerOnSuccess(await sendSerially(() => deleteTaskRelation(taskId, relationKind, otherTaskId)))
-  })
-
-  // Sidebar progress rings: how many tasks of a project are (not) done, from one one-task page
-  // (the envelope's `total`), minus the known hidden carrier tasks; cached for ten minutes.
-  handleTrusted('count-project-tasks', (_event, projectId: unknown, done: unknown) => {
-    if (typeof projectId !== 'number' || !Number.isInteger(projectId) || projectId <= 0 || typeof done !== 'boolean') {
-      return { success: false as const, error: 'Invalid project count request' }
-    }
-    return countProjectTasks(projectId, done)
-  })
-
-  // Projects
-  handleTrusted('fetch-projects', async (_event, includeArchived = false) => {
-    // The read also lists the saved filters (negative ids), which are kept apart and never shown
-    // as projects (cross-app semantics 3.7).
-    const result = await fetchProjectsAndSavedFilters(includeArchived === true)
-    if (!result.success) return result
-    recordKnownSavedFilters(result.data.pseudo)
-    return { success: true as const, data: result.data.projects }
-  })
-
-  handleTrusted('fetch-project', (_event, id: number) => {
-    return fetchProjectById(id)
-  })
-
-  // Quick View remembers the active projects and their list views for a moment; a project change
-  // makes that out of date.
-  handleTrusted('create-project', async (_event, project: Record<string, unknown>) => {
-    const result = await createProject(project)
-    if (result.success) invalidateViewerCaches()
-    return refreshViewerOnSuccess(result)
-  })
-
-  handleTrusted('update-project', async (_event, id: number, project: Record<string, unknown>) => {
-    const result = await updateProject(id, project)
-    if (result.success) invalidateViewerCaches()
-    return refreshViewerOnSuccess(result)
-  })
-
-  handleTrusted('delete-project', async (_event, id: number) => {
-    const result = await deleteProject(id)
-    if (result.success) invalidateViewerCaches()
-    return refreshViewerOnSuccess(result)
-  })
-
-  // Labels
-  handleTrusted('fetch-labels', () => {
-    return fetchLabels()
-  })
-
-  handleTrusted('add-label-to-task', async (_event, taskId: number, labelId: number, options?: unknown) => {
-    const { queue, title, labelTitle } = parseTaskWriteOptions(options)
-    const deps = taskWriteDeps()
-    const label = labelTitle ? { id: labelId, title: labelTitle } : { id: labelId }
-    const outcome = await writeTask(deps, taskWrites.addLabel(deps.queue, { addLabelToTask }, taskId, label, title), { queue })
-    if (outcome.kind === 'sent') notifyViewerSync()
-    return taskWriteReply(outcome)
-  })
-
-  handleTrusted('remove-label-from-task', async (_event, taskId: number, labelId: number, options?: unknown) => {
-    const { queue, title } = parseTaskWriteOptions(options)
-    const deps = taskWriteDeps()
-    const outcome = await writeTask(deps, taskWrites.removeLabel(deps.queue, { removeLabelFromTask }, taskId, labelId, title), { queue })
-    if (outcome.kind === 'sent') notifyViewerSync()
-    return taskWriteReply(outcome)
-  })
-
-  handleTrusted('create-label', async (_event, label: Record<string, unknown>) => {
-    return refreshViewerOnSuccess(await createLabel(label))
-  })
-
-  handleTrusted('update-label', async (_event, id: number, label: Record<string, unknown>) => {
-    return refreshViewerOnSuccess(await updateLabel(id, label))
-  })
-
-  handleTrusted('delete-label', async (_event, id: number) => {
-    return refreshViewerOnSuccess(await deleteLabel(id))
-  })
-
-  // Project Views
-  handleTrusted('fetch-project-views', (_event, projectId: number) => {
-    return fetchProjectViews(projectId)
-  })
-
-  handleTrusted('fetch-view-tasks', (_event, projectId: number, viewId: number, params: Record<string, unknown>) => {
-    return fetchViewTasks(projectId, viewId, params)
-  })
-
-  handleTrusted('update-task-position', (_event, taskId: number, viewId: number, position: number) => {
-    return sendSerially(() => updateTaskPosition(taskId, viewId, position))
-  })
 
   // Config
   handleTrusted('get-config', () => {
