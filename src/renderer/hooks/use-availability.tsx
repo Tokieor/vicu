@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useTasks } from './use-tasks'
 import { useProjects } from './use-projects'
 import { useSyncedPrefs } from './use-synced-prefs'
@@ -92,6 +93,7 @@ export function useAvailability(): AvailabilityState {
 
 /** The words a row shows for its first reason (design system 9). */
 export function useReasonText(): (task: Task, availability: Availability) => string | null {
+  const { t } = useTranslation()
   const { titleOf, now } = useAvailability()
   const fmt = useDateFormat()
   return useCallback(
@@ -100,27 +102,30 @@ export function useReasonText(): (task: Task, availability: Availability) => str
       switch (reason) {
         case 'starts': {
           const start = startDateOf(task)
-          return start ? `Starts ${formatWeekdayDate(start, now, fmt)}` : 'Starts later'
+          return start ? t('task.reason.starts', { date: formatWeekdayDate(start, now, fmt) }) : t('task.reason.startsLater')
         }
         case 'on_hold':
-          return 'On hold'
+          return t('task.reason.onHold')
         case 'waiting':
-          return 'Waiting'
+          return t('task.reason.waiting')
         case 'after': {
           const first = availability.blockers[0]
           const title = first !== undefined ? titleOf(first) : null
-          const more = availability.blockers.length > 1 ? ` and ${availability.blockers.length - 1} more` : ''
-          return title ? `After: ${title}${more}` : 'After another task'
+          const extra = availability.blockers.length - 1
+          if (!title) return t('task.reason.afterAnother')
+          return extra > 0
+            ? t('task.reason.afterWithMore', { title, count: extra })
+            : t('task.reason.after', { title })
         }
         case 'sequence':
-          return 'Later in sequence'
+          return t('task.reason.sequence')
         case 'theirs':
-          return 'Their promise'
+          return t('task.reason.theirs')
         default:
           return null
       }
     },
-    [titleOf, now, fmt],
+    [t, titleOf, now, fmt],
   )
 }
 

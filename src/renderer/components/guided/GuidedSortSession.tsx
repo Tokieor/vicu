@@ -32,6 +32,7 @@ import { Button } from '@/components/shared/Button'
 import { SmartListIcon } from '@/components/shared/SmartListIcon'
 import { TaskDueBadge } from '@/components/task-list/TaskDueBadge'
 import { addedAgo, guidedQueue, GUIDED_QUEUE_NAMES, type GuidedQueueId } from '../../../shared/guided'
+import { agoText } from '@/lib/relative-ago'
 import { toLocalDate } from '@/lib/due-dates'
 import { FieldLabel, GuidedCardShell, GuidedFrame, ProjectChoice, SUGGESTED, SuggestionLine, WhenChoices, isSessionKey } from './GuidedParts'
 import { GuidedSummary } from './GuidedSummary'
@@ -245,7 +246,8 @@ export function GuidedSortSession({ queueId, onExit, onDone, doneLabel }: Props)
   }
 
   const status = suggestions.failure ?? (suggestions.active && suggestions.pending(task.id) ? t('guided.askingSuggestions') : null)
-  const added = addedAgo(task, today)
+  const addedRaw = addedAgo(task, today)
+  const added = addedRaw === null ? null : agoText(addedRaw)
   const projectPath = pathOf(ws, card.draft.projectId) || t('guided.project')
   const close = suggestion?.close ?? null
 

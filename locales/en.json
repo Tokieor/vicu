@@ -1237,7 +1237,21 @@
     },
     "weekly": {
       "noteHint": "The weekly note to leadership, from this week's verdicts, decisions and issues.",
-      "noteOpen": "Write the note"
+      "noteOpen": "Write the note",
+      "mirror": {
+        "line": "Last 7 days: you {{rescues}} and had a focus block on {{focusDays}} of {{workdays}}.",
+        "youHold": "You hold {{you}}; others hold {{others}} to you.",
+        "unconfirmed": "{{count}} still to confirm.",
+        "noPromises": "took over no promises",
+        "promises_one": "took over {{count}} promise",
+        "promises_other": "took over {{count}} promises",
+        "workday_one": "{{count}} workday",
+        "workday_other": "{{count}} workdays",
+        "openTask_one": "{{count}} open task",
+        "openTask_other": "{{count}} open tasks",
+        "heldPromises_one": "{{count}} promise",
+        "heldPromises_other": "{{count}} promises"
+      }
     },
     "group": {
       "title": "Group",
@@ -3603,6 +3617,17 @@
       "taskHasSubtasks_one": "This task has {{count}} subtask. Delete them too, or keep them as standalone tasks?",
       "taskHasSubtasks_other": "This task has {{count}} subtasks. Delete them too, or keep them as standalone tasks?",
       "deleteProject": "Delete this project? All tasks in it will be deleted. This cannot be undone."
+    },
+    "reason": {
+      "starts": "Starts {{date}}",
+      "startsLater": "Starts later",
+      "onHold": "On hold",
+      "waiting": "Waiting",
+      "after": "After: {{title}}",
+      "afterAnother": "After another task",
+      "sequence": "Later in sequence",
+      "theirs": "Their promise",
+      "afterWithMore": "After: {{title}} and {{count}} more"
     }
   },
   "composer": {

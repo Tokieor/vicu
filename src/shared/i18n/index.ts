@@ -64,8 +64,11 @@ let switching: Promise<void> = Promise.resolve()
 async function addLegacyCatalog(tag: string): Promise<void> {
   if (!tag.toLowerCase().startsWith('zh')) return
   const { ZH } = await import('./zh')
+  const { ZH_EXTRA } = await import('./zh-extra')
   // deep 合并，但不覆盖 locales/zh.json 里的命名 key。
   i18n.addResourceBundle(tag, NAMESPACE, ZH, true, false)
+  // 3.0 里写在 src/shared 常量中的界面文字（手写补充表）。
+  i18n.addResourceBundle(tag, NAMESPACE, ZH_EXTRA, true, false)
 }
 
 /**

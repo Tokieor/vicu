@@ -191,9 +191,16 @@ describe('the fork’s two Chinese catalogs', () => {
     expect(hasTranslation('Leave: {0}')).toBe(true)
   })
 
-  it('says nothing in Chinese for what only the named catalog has in English', async () => {
+  it('reads the 3.0 screens from the named catalog too', async () => {
     await setLanguage('zh')
-    // 3.0 的新界面还没有中文：回落英文，而不是留着英文原文当译文。
-    expect(t('sidebar.show')).toBe('Show sidebar')
+    // 3.0 的界面已补齐中文（locales/zh.json 覆盖 en.json 的全部命名 key），不再回落英文。
+    expect(t('sidebar.show')).toBe('显示侧边栏')
+    expect(englishT('sidebar.show')).toBe('Show sidebar')
+  })
+
+  it('falls back to English for a named key the catalog leaves out', async () => {
+    await setLanguage('zh')
+    // 缺 key 时 i18next 回落英文（docs/translating.md：缺失的文本显示英文）。
+    expect(t('nav.notThere')).toBe('nav.notThere')
   })
 })

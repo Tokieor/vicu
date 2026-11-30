@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronRight, MoreHorizontal, Plus } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { normalizeHex } from '@/lib/constants'
+import { tLegacy } from '../../../shared/i18n'
 import { formatStalenessPill } from '@/lib/review-metadata'
 import { useSetReviewCadence, useExcludeFromReview, type ReviewTreeNode } from '@/hooks/use-review'
 import { useProjectTasks } from '@/hooks/use-project-tasks'
@@ -209,6 +210,9 @@ function ProjectHeader({ node, depth, isOpen, isReviewed, isFocused, onToggle, o
 
 function StalenessPill({ node }: { node: ReviewTreeNode }) {
   const pill = formatStalenessPill(node.status)
+  // 3.0 的新标签写在 src/shared 里（英文），这里按英文原文查中文（`{0}d ago` 带参数）。
+  const ago = /^(\d+)d ago$/.exec(pill.text)
+  const label = ago ? tLegacy('{0}d ago', ago[1]) : tLegacy(pill.text)
   // Grey says nothing is wrong; amber ("Due") is the one state that asks for attention.
   const tones = {
     amber: 'bg-status-today/12 text-status-today',
@@ -217,7 +221,7 @@ function StalenessPill({ node }: { node: ReviewTreeNode }) {
   return (
     // Not through cn(): tailwind-merge reads text-caption as a colour and drops it next to the tone.
     <span className={`vicu-chip shrink-0 rounded-chip px-[7px] py-0.5 text-caption ${tones[pill.tone]}`}>
-      {pill.text}
+      {label}
     </span>
   )
 }

@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { useNavigate } from '@tanstack/react-router'
 import { CheckCircle2, Circle } from 'lucide-react'
 import { cn } from '@/lib/cn'
@@ -14,9 +15,9 @@ import { useAvailability } from '@/hooks/use-availability'
 import type { Task } from '@/lib/vikunja-types'
 import type { LocalDate } from '../../../shared/due-dates'
 import { startOfWeek } from '../../../shared/due-dates'
-import { mirrorText, proWeeklySteps, weeklyDoneSteps, weeklyMirror, withWeeklyDone, type ProWeeklyStepId } from '../../../shared/pro/weekly'
+import { proWeeklySteps, weeklyDoneSteps, weeklyMirror, withWeeklyDone, type ProWeeklyStepId, type WeeklyMirror } from '../../../shared/pro/weekly'
 import { rankedInitiatives } from '../../../shared/pro/portfolio'
-import type { TranslationKey } from '../../../shared/i18n'
+import { tLegacy, type TranslationKey } from '../../../shared/i18n'
 
 /** The steps whose text is still here; the weekly note's is in the catalog. */
 type OlderStep = Exclude<ProWeeklyStepId, 'note'>
@@ -42,6 +43,27 @@ const ROUTES: Record<OlderStep, string> = {
  * The weekly execution review (cross-app semantics 21.11, plan 7.7.5): Pro's steps before the usual
  * weekly review, for the layers that are on, and the mirror. Nothing while Pro is off.
  */
+/**
+ * `mirrorText` 是 `src/shared/pro/weekly.ts` 里被跨端向量钉住的英文句子，界面这里按词条重排，
+ * 计数分别用 `_one`/`_other` 的词条拼，避免把英文整句塞给读者。
+ */
+function mirrorTextOf(t: TFunction, mirror: WeeklyMirror): string {
+  const rescues = mirror.rescues === 0 ? t('pro.weekly.mirror.noPromises') : t('pro.weekly.mirror.promises', { count: mirror.rescues })
+  const parts = [
+    t('pro.weekly.mirror.line', {
+      rescues,
+      focusDays: mirror.focusDays,
+      workdays: t('pro.weekly.mirror.workday', { count: mirror.workdays }),
+    }),
+    t('pro.weekly.mirror.youHold', {
+      you: t('pro.weekly.mirror.openTask', { count: mirror.youHold }),
+      others: t('pro.weekly.mirror.heldPromises', { count: mirror.othersHold }),
+    }),
+  ]
+  if (mirror.unconfirmed > 0) parts.push(t('pro.weekly.mirror.unconfirmed', { count: mirror.unconfirmed }))
+  return parts.join(' ')
+}
+
 export function WeeklyProSteps({ tasks, today }: { tasks: readonly Task[]; today: LocalDate }) {
   const pro = usePro()
   const navigate = useNavigate()
@@ -88,7 +110,7 @@ export function WeeklyProSteps({ tasks, today }: { tasks: readonly Task[]; today
     <section aria-label={t('pro.weeklySteps.review')} className="mb-4 flex flex-col gap-2" data-pro-weekly>
       {mirror && (
         <p className="rounded-card border border-accent-blue/40 bg-accent-blue/8 px-4 py-3 text-meta text-[var(--text-primary)]" data-pro-mirror>
-          {mirrorText(mirror)}
+          {mirrorTextOf(t, mirror)}
         </p>
       )}
       {steps.length > 0 && (
@@ -105,7 +127,7 @@ export function WeeklyProSteps({ tasks, today }: { tasks: readonly Task[]; today
                   : <Circle aria-label={t('pro.weeklySteps.notDone')} className="h-5 w-5 shrink-0 text-[var(--text-secondary)]" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{step.title}</h2>
+                    <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{tLegacy(step.title)}</h2>
                     <span className="text-meta tabular-nums text-[var(--text-secondary)]">{step.count}</span>
                   </div>
                   <p className="text-meta text-[var(--text-secondary)]">{hint}</p>

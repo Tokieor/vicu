@@ -7,6 +7,7 @@ import { useProAssistantOn } from '@/hooks/use-pro-assistant'
 import { PRO_AI } from '../../../shared/ai/contract'
 import { useGuidedWorld } from '@/hooks/use-guided-world'
 import { askAgenda, type AgendaItemId } from '../../../shared/guided'
+import { tLegacy } from '../../../shared/i18n'
 
 // What a conversation without messages starts with (docs/ai-assistant-v1.md section 5.7): the
 // agenda (cross-app semantics 14.8), built on the device, each item opening its guided session,
@@ -54,10 +55,10 @@ export function AskAgenda({ onSend, disabled }: { onSend: (text: string) => void
                     <Icon aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-task-title text-[var(--text-primary)]">
-                        {item.title}
+                        {tLegacy(item.title)}
                         {item.count !== null && <span className="ml-1.5 text-meta tabular-nums text-[var(--text-secondary)]">{item.count}</span>}
                       </span>
-                      {item.detail && <span className="block text-caption text-[var(--text-secondary)]">{item.detail}</span>}
+                      {item.detail && <span className="block text-caption text-[var(--text-secondary)]">{tLegacy(item.detail)}</span>}
                     </span>
                     <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
                   </button>

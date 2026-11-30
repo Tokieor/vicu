@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TranslationKey } from '../../shared/i18n'
+import { tLegacy, type TranslationKey } from '../../shared/i18n'
 import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2, Circle, ListChecks, Mic } from 'lucide-react'
@@ -94,7 +94,7 @@ export function WeeklyReviewView() {
               <p className="text-meta text-[var(--text-secondary)]">{t('weeklyReview.nothingChanged')}</p>
             ) : (
               <ul className="space-y-1 text-meta text-[var(--text-secondary)]">
-                {finished.map((entry) => <li key={entry.step}><span className="font-medium text-[var(--text-primary)]">{steps.find((s) => s.id === entry.step)?.title ?? entry.step}:</span> {entry.text}</li>)}
+                {finished.map((entry) => <li key={entry.step}><span className="font-medium text-[var(--text-primary)]">{tLegacy(steps.find((s) => s.id === entry.step)?.title ?? entry.step)}:</span> {entry.text}</li>)}
               </ul>
             )}
             <Button variant="primary" onClick={() => void navigate({ to: '/inbox' })}>{t('weeklyReview.close')}</Button>
@@ -114,7 +114,7 @@ export function WeeklyReviewView() {
           <>
             {firstOpen && (
               <Button variant="primary" onClick={() => openStep(firstOpen)}>
-                {t('weeklyReview.next', { title: firstOpen.title })} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                {t('weeklyReview.next', { title: tLegacy(firstOpen.title) })} <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Button>
             )}
             <Button variant={firstOpen ? 'secondary' : 'primary'} onClick={() => void finish()}>{t('weeklyReview.finish')}</Button>
@@ -137,7 +137,7 @@ export function WeeklyReviewView() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline gap-2">
                       <span className="text-caption tabular-nums text-[var(--text-secondary)]">{i + 1}</span>
-                      <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{step.title}</h2>
+                      <h2 className={cn('text-task-title font-medium text-[var(--text-primary)]', stepDone && 'text-[var(--text-secondary)]')}>{tLegacy(step.title)}</h2>
                       {step.count !== null && <span className="text-meta tabular-nums text-[var(--text-secondary)]">{step.count}</span>}
                     </div>
                     <p className="text-meta text-[var(--text-secondary)]">{results.find((r) => r.step === step.id)?.text ?? t(STEP_HINTS[step.id])}</p>
