@@ -9,8 +9,15 @@
  * of the sidebar instead of scrolling with the rest.
  */
 
-/** The smart lists the sidebar can show. */
-export const SIDEBAR_VIEWS = ['inbox', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review', 'logbook'] as const
+/**
+ * The smart lists the sidebar can show.
+ *
+ * `calendar` is the fork's own entry (3.0 upstream has the Plan screen only): it sits right under
+ * Plan, the list it browses. Forgetting it here drops it from `sidebarOrder` even with
+ * Settings → Calendar → "Show the calendar in the sidebar" on, which is what happened after the
+ * 3.0 merge.
+ */
+export const SIDEBAR_VIEWS = ['inbox', 'today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'review', 'logbook'] as const
 export type SidebarView = (typeof SIDEBAR_VIEWS)[number]
 
 /** The sidebar's blocks of rows under a header. */
@@ -21,7 +28,7 @@ export type SidebarBlock = (typeof SIDEBAR_BLOCKS)[number]
 export type SidebarEntry = SidebarView | SidebarBlock
 
 export const SIDEBAR_DEFAULT_ORDER: readonly SidebarEntry[] = [
-  'inbox', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review',
+  'inbox', 'today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'review',
   'pro', 'projects', 'lists', 'labels',
   'logbook',
 ]

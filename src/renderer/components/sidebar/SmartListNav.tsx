@@ -11,7 +11,7 @@ import { useReviewBadgeCount, useReviewFeatureEnabled } from '@/hooks/use-review
 import { useAppConfig } from '@/hooks/use-app-config'
 import { useOpenTaskCounts } from '@/hooks/use-project-progress'
 import { useTodayOverdueCount } from '@/hooks/use-today-overdue-count'
-import { isCalendarEnabled, isHiddenFromSidebar, isPlannerEnabled, isRoutinesEnabled } from '@/lib/vikunja-types'
+import { isCalendarEnabled, isPlannerEnabled, isRoutinesEnabled } from '@/lib/vikunja-types'
 
 export interface SmartListItem {
   id: SmartListId

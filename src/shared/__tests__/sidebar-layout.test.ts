@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SIDEBAR_HIDEABLE_LISTS } from '../config-types'
 import {
   SIDEBAR_BLOCKS,
   SIDEBAR_DEFAULT_ORDER,
@@ -22,6 +23,12 @@ describe('the sidebar order', () => {
     expect(SIDEBAR_DEFAULT_ORDER.at(-1)).toBe('logbook')
   })
 
+  it('every list Settings can hide is one the sidebar knows', () => {
+    // 3.0 合并时 SIDEBAR_HIDEABLE_LISTS（config-types）有 calendar，SIDEBAR_VIEWS 却没有 ——
+    // 日历开关打开了也不出现：sidebarOrder 会把不认识的 key 直接丢掉。
+    for (const list of SIDEBAR_HIDEABLE_LISTS) expect(SIDEBAR_VIEWS as readonly string[]).toContain(list)
+  })
+
   it('nothing stored is the default order', () => {
     expect(sidebarOrder(undefined)).toEqual(SIDEBAR_DEFAULT_ORDER)
     expect(sidebarOrder([])).toEqual(SIDEBAR_DEFAULT_ORDER)
@@ -31,14 +38,15 @@ describe('the sidebar order', () => {
 
   it('a stored order is kept, each name once, and an unknown name is left out', () => {
     const stored = ['projects', 'calendar', 'inbox', 'projects', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review', 'logbook', 'pro', 'lists', 'labels']
-    expect(sidebarOrder(stored)).toEqual(['projects', 'inbox', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review', 'logbook', 'pro', 'lists', 'labels'])
+    // `calendar` is a known name now: it stays right where it was stored, after Projects.
+    expect(sidebarOrder(stored)).toEqual(['projects', 'calendar', 'inbox', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review', 'logbook', 'pro', 'lists', 'labels'])
     expect(isDefaultSidebarOrder(stored)).toBe(false)
   })
 
   it('an entry the stored order does not name comes right after the one before it in the default', () => {
     // Saved before Plan and Pro existed, with the Logbook moved up.
     const stored = ['inbox', 'logbook', 'today', 'routines', 'upcoming', 'anytime', 'review', 'projects', 'lists', 'labels']
-    expect(sidebarOrder(stored)).toEqual(['inbox', 'logbook', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review', 'pro', 'projects', 'lists', 'labels'])
+    expect(sidebarOrder(stored)).toEqual(['inbox', 'logbook', 'today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'review', 'pro', 'projects', 'lists', 'labels'])
     // Nothing before it in the default is stored: it goes first.
     expect(sidebarOrder(['today'])[0]).toBe('inbox')
   })
@@ -46,7 +54,7 @@ describe('the sidebar order', () => {
 
 describe('arranging in Settings', () => {
   it('lists only what exists now, in the stored order', () => {
-    expect(arrangeableSidebar(undefined, without('plan', 'pro'))).toEqual(['inbox', 'today', 'routines', 'upcoming', 'anytime', 'review', 'projects', 'lists', 'labels', 'logbook'])
+    expect(arrangeableSidebar(undefined, without('plan', 'pro'))).toEqual(['inbox', 'today', 'calendar', 'routines', 'upcoming', 'anytime', 'review', 'projects', 'lists', 'labels', 'logbook'])
   })
 
   it('the listed entries trade places and an entry that is not listed stays where it was', () => {
@@ -54,7 +62,7 @@ describe('arranging in Settings', () => {
     // The Logbook is dragged to second place.
     const arranged = movedEntry(listed, listed.indexOf('logbook'), 1)
     const stored = sidebarOrderAfterArranging(undefined, arranged)
-    expect(stored).toEqual(['inbox', 'logbook', 'plan', 'today', 'routines', 'upcoming', 'anytime', 'pro', 'review', 'projects', 'lists', 'labels'])
+    expect(stored).toEqual(['inbox', 'logbook', 'plan', 'today', 'calendar', 'routines', 'upcoming', 'anytime', 'pro', 'review', 'projects', 'lists', 'labels'])
     // What Settings shows next is what was dropped.
     expect(arrangeableSidebar(stored, without('plan', 'pro'))).toEqual(arranged)
   })
@@ -71,7 +79,7 @@ describe('arranging in Settings', () => {
 describe('what the sidebar draws', () => {
   it('by default: the lists, Pro, the three blocks, and the Logbook in view at the bottom', () => {
     expect(sidebarGroups(undefined, everything)).toEqual([
-      { kind: 'views', views: ['inbox', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review'], pinned: false },
+      { kind: 'views', views: ['inbox', 'today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'review'], pinned: false },
       { kind: 'block', block: 'pro' },
       { kind: 'block', block: 'projects' },
       { kind: 'block', block: 'lists' },
@@ -82,7 +90,7 @@ describe('what the sidebar draws', () => {
 
   it('leaves out what is hidden or off, and nothing is left at the bottom then', () => {
     expect(sidebarGroups(undefined, without('logbook', 'pro', 'plan', 'anytime'))).toEqual([
-      { kind: 'views', views: ['inbox', 'today', 'routines', 'upcoming', 'review'], pinned: false },
+      { kind: 'views', views: ['inbox', 'today', 'calendar', 'routines', 'upcoming', 'review'], pinned: false },
       { kind: 'block', block: 'projects' },
       { kind: 'block', block: 'lists' },
       { kind: 'block', block: 'labels' },
@@ -93,7 +101,7 @@ describe('what the sidebar draws', () => {
     const stored = ['inbox', 'today', 'projects', 'upcoming', 'anytime', 'lists', 'labels', 'review', 'logbook']
     const groups = sidebarGroups(stored, without('plan', 'routines', 'pro'))
     expect(groups).toEqual([
-      { kind: 'views', views: ['inbox', 'today'], pinned: false },
+      { kind: 'views', views: ['inbox', 'today', 'calendar'], pinned: false },
       { kind: 'block', block: 'projects' },
       { kind: 'views', views: ['upcoming', 'anytime'], pinned: false },
       { kind: 'block', block: 'lists' },
@@ -103,9 +111,13 @@ describe('what the sidebar draws', () => {
   })
 
   it('the Logbook dragged back among the lists scrolls with them', () => {
-    const stored = sidebarOrderAfterArranging(undefined, movedEntry([...SIDEBAR_DEFAULT_ORDER], SIDEBAR_DEFAULT_ORDER.length - 1, 7))
+    // 放在 Review 之前 —— 用顺序里的位置而不是写死数字，往默认顺序里加列表时这条不会错位。
+    const stored = sidebarOrderAfterArranging(
+      undefined,
+      movedEntry([...SIDEBAR_DEFAULT_ORDER], SIDEBAR_DEFAULT_ORDER.length - 1, SIDEBAR_DEFAULT_ORDER.indexOf('review')),
+    )
     const groups = sidebarGroups(stored, everything)
-    expect(groups[0]).toEqual({ kind: 'views', views: ['inbox', 'today', 'plan', 'routines', 'upcoming', 'anytime', 'review', 'logbook'], pinned: false })
+    expect(groups[0]).toEqual({ kind: 'views', views: ['inbox', 'today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'logbook', 'review'], pinned: false })
     expect(groups.at(-1)).toEqual({ kind: 'block', block: 'labels' })
   })
 })
