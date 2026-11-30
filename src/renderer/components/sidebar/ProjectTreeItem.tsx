@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useMatches } from '@tanstack/react-router'
 import { SelectionPill } from './SelectionPill'
 import { ChevronRight, FolderOpen, MoreHorizontal, Users } from 'lucide-react'
@@ -65,6 +66,7 @@ export function ProjectTreeItem(props: ProjectTreeItemProps) {
     renamingId,
     creatingUnder,
   } = props
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const matches = useMatches()
   const currentPath = matches[matches.length - 1]?.pathname ?? ''
@@ -136,7 +138,7 @@ export function ProjectTreeItem(props: ProjectTreeItemProps) {
           <button
             type="button"
             tabIndex={-1}
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.title}`}
+            aria-label={expanded ? t('sidebar.collapseProject', { name: node.title }) : t('sidebar.expandProject', { name: node.title })}
             aria-expanded={expanded}
             onClick={() => onToggleCollapsed(node.id, expanded)}
             className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -215,7 +217,7 @@ export function ProjectTreeItem(props: ProjectTreeItemProps) {
             ref={moreRef}
             type="button"
             tabIndex={-1}
-            aria-label={`${node.title} actions`}
+            aria-label={t('sidebar.projectActions', { name: node.title })}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
             onClick={openMenuAtButton}

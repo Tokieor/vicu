@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { MoreHorizontal } from 'lucide-react'
 import type { Project } from '@/lib/vikunja-types'
 import { ProjectMenu } from './ProjectMenu'
 
 /** The … button next to a project page's title: the same menu as in the sidebar. */
 export function ProjectHeaderMenu({ project }: { project: Project }) {
+  const { t } = useTranslation()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
 
@@ -13,7 +15,7 @@ export function ProjectHeaderMenu({ project }: { project: Project }) {
       <button
         ref={buttonRef}
         type="button"
-        aria-label={`${project.title} actions`}
+        aria-label={t('sidebar.projectActions', { name: project.title })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}

@@ -144,7 +144,8 @@ export function WhenChoicesSettings() {
         {shownDays.map((id) => {
           const on = choices.days.includes(id)
           const index = choices.days.indexOf(id)
-          const label = DAY_CHOICES.find((c) => c.id === id)!.label
+          // The label is an English phrase used as a key (`t('Today')`), so it reads in the language shown.
+          const label = t(DAY_CHOICES.find((c) => c.id === id)!.label)
           return (
             <li key={id} className="flex items-center gap-2">
               <label className="flex flex-1 cursor-pointer items-center gap-2">
@@ -190,7 +191,7 @@ export function WhenChoicesSettings() {
                 disabled={!on && choices.moveBy.length >= MAX_MOVE_BY}
                 onChange={(e) => toggleStep(step.id, e.target.checked)}
               />
-              <span className="text-sm text-[var(--text-primary)]">{step.label}</span>
+              <span className="text-sm text-[var(--text-primary)]">{t(step.label)}</span>
             </label>
           )
         })}

@@ -23,7 +23,10 @@
     "hide": "隐藏侧边栏",
     "showShortcut": "显示侧边栏（{{shortcut}}）",
     "hideShortcut": "隐藏侧边栏（{{shortcut}}）",
-    "palette": "显示或隐藏侧边栏"
+    "palette": "显示或隐藏侧边栏",
+    "collapseProject": "折叠「{{name}}」",
+    "expandProject": "展开「{{name}}」",
+    "projectActions": "「{{name}}」的操作"
   },
   "completion": {
     "toast_other": "已完成 {{count}} 项",
@@ -855,7 +858,7 @@
       "note": "「何时」面板和「推迟」中提供的选项，在所有设备上生效。快速添加也能识别时间，例如“明天早上”。",
       "times": "一天中的时间",
       "name": "名称",
-      "timeOf": "{{name}}的时间",
+      "timeOf": "「{{name}}」的时间",
       "timeOfUnnamed": "此条目的时间",
       "remove": "删除 {{name}}",
       "removeUnnamed": "删除此时间",

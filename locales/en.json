@@ -23,7 +23,10 @@
     "hide": "Hide sidebar",
     "showShortcut": "Show sidebar ({{shortcut}})",
     "hideShortcut": "Hide sidebar ({{shortcut}})",
-    "palette": "Show or hide the sidebar"
+    "palette": "Show or hide the sidebar",
+    "collapseProject": "Collapse {{name}}",
+    "expandProject": "Expand {{name}}",
+    "projectActions": "{{name}} actions"
   },
   "completion": {
     "toast_one": "Completed",

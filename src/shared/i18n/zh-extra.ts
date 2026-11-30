@@ -56,4 +56,29 @@ export const ZH_EXTRA: Record<string, string> = {
   'Who decides what': '谁决定什么',
   'Capacity agreed': '已商定的投入',
   'Stop if': '什么情况下停',
+
+  // when-choices.ts —— 「何时」面板与设置里的日期选项（`DAY_CHOICES`，英文原文当 key 用 `t()` 查）
+  Today: '今天',
+  'This evening': '今晚',
+  Tomorrow: '明天',
+  'Tomorrow morning': '明天上午',
+  'This weekend': '本周末',
+  'Next week': '下周',
+  'In 2 days': '2 天后',
+  'In 3 days': '3 天后',
+  'Next month': '下个月',
+
+  // when-choices.ts —— 推迟（Move by）的步长（`MOVE_STEPS`）
+  '+1 day': '+1 天',
+  '+2 days': '+2 天',
+  '+3 days': '+3 天',
+  '+1 week': '+1 周',
+  '+2 weeks': '+2 周',
+  '+1 month': '+1 个月',
+
+  // when-choices.ts —— 一天中时间的默认名字（`DEFAULT_TIMES`，账号里可改；显示时用 `t(name)` 翻译默认名）
+  Morning: '上午',
+  Noon: '中午',
+  Afternoon: '下午',
+  Evening: '傍晚',
 }
