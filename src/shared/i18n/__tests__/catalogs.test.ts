@@ -9,7 +9,7 @@ import {
   unusedKeys,
 } from '../../../../scripts/i18n.mjs'
 import { COMPLETION_TOAST_ACTION, completionToastText } from '../../completion-hold'
-import { PSEUDO_LANGUAGE, SOURCE_LANGUAGE, availableLanguages, currentLanguage, englishT, onLanguageChange, setLanguage, t } from '../index'
+import { PSEUDO_LANGUAGE, SOURCE_LANGUAGE, availableLanguages, currentLanguage, englishT, hasTranslation, onLanguageChange, setLanguage, t, tLegacy } from '../index'
 import { pseudoText } from '../pseudo'
 
 // The catalogs in locales/ and the instance that reads them (docs/translating.md). The checks are
@@ -169,5 +169,31 @@ describe('missing keys', () => {
   // 查不到就原样返回 key。
   it('a key that is not in locales/en.json reads back as itself', () => {
     expect(englishT('nav.notThere')).toBe('nav.notThere')
+  })
+})
+
+// 本地分叉的两套中文：命名 key 在 locales/zh.json，2.8 以英文原文为 key 的 1814 条在
+// src/shared/i18n/zh.ts，选中文时并进同一个 bundle（index.ts 的 addLegacyCatalog）。
+describe('the fork’s two Chinese catalogs', () => {
+  afterEach(() => setLanguage(SOURCE_LANGUAGE))
+
+  it('reads a named key from locales/zh.json', async () => {
+    await setLanguage('zh')
+    expect(t('nav.calendar')).toBe('日历')
+    expect(englishT('nav.calendar')).toBe('Calendar')
+  })
+
+  it('reads an English-source key from zh.ts, dots and placeholders included', async () => {
+    await setLanguage('zh')
+    expect(tLegacy('Start and end dates')).toBe('时间段')
+    // 带句点的句子用默认分隔符查不到，tLegacy 会退回 keySeparator: false。
+    expect(tLegacy('Leave: {0}', 'Work')).toBe('离开：Work')
+    expect(hasTranslation('Leave: {0}')).toBe(true)
+  })
+
+  it('says nothing in Chinese for what only the named catalog has in English', async () => {
+    await setLanguage('zh')
+    // 3.0 的新界面还没有中文：回落英文，而不是留着英文原文当译文。
+    expect(t('sidebar.show')).toBe('Show sidebar')
   })
 })
