@@ -39,6 +39,9 @@ function baseConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     api_token: '',
     inbox_project_id: 5,
     theme: 'dark',
+    // On macOS the one-time hotkey migration in readConfigFromDisk() writes the config during a
+    // load. These tests are about saving, so they start from a config that was already migrated.
+    hotkeys_migrated_macos: true,
     ...overrides,
   }
 }
