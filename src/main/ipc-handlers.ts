@@ -544,6 +544,9 @@ export function registerIpcHandlers(): void {
     }
     if (result.success && !('cached' in result)) {
       notifyViewerSync()
+      // A new task can carry a reminder close to now: arm its timer immediately instead of
+      // waiting for the 15-minute poll or the next window focus.
+      refreshTaskRemindersSoon()
       // "When I get home" for a saved place: the reminder goes on the server id (contract 5.3).
       const reminder = quickEntryLocationReminder(createdId, extras?.location)
       if (reminder) setSyncedPreference(reminder.key, reminder.value)

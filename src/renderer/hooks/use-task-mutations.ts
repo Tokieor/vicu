@@ -322,6 +322,8 @@ export function useCreateTask(options?: MutationHookOptions) {
       // The project's own lists wait for the position update, so a new task does not show at the
       // top first and then jump to the end.
       else refreshTasks(qc, [['tasks'], ['task-detail']])
+      // A new task may carry a reminder: arm its timer now instead of waiting for the next poll.
+      void api.refreshTaskReminders()
     },
     meta: metaFor('create the task', options),
   })
