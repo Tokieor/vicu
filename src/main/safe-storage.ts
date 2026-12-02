@@ -98,7 +98,7 @@ export function isPlainSecret(encoded: string | undefined): boolean {
 
 /**
  * How the secrets of a store are protected (auth/secret-storage.ts): `obfuscated` on Linux without a
- * keyring (the `basic_text` backend the app pins), `plaintext` without encryption.
+ * usable keyring (the `basic_text` fallback), `plaintext` without encryption.
  */
 export async function secretStorageLevel(hasPlainSecrets: boolean, platform: NodeJS.Platform = process.platform): Promise<SecretStorageLevel> {
   const encryptionAvailable = await isEncryptionReady()

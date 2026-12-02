@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtempSync, readFileSync, rmSync } from 'fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { classifySecretStorage } from '../auth/secret-storage'
@@ -119,5 +119,36 @@ describe('token store secret storage status', () => {
     expect(store.getSecretStorageStatus('win32')).toBe('encrypted')
     state.available = false
     expect(store.getSecretStorageStatus('win32')).toBe('plaintext')
+  })
+
+  it('migrates plaintext secrets once encryption is available, including the backup', async () => {
+    state.available = false
+    const first = await loadStore()
+    first.storeAPIToken('tk_secret', 4102444800)
+    first.storeJWT('a.b.c')
+    expect(readFileSync(join(state.dir, 'auth.json'), 'utf8')).toContain('plain:tk_secret')
+
+    state.available = true
+    state.backend = 'gnome_libsecret'
+    const store = await loadStore()
+    expect(store.migratePlainSecretsToEncrypted()).toBe(2)
+    const onDisk = readFileSync(join(state.dir, 'auth.json'), 'utf8')
+    expect(onDisk).not.toContain('plain:')
+    expect(onDisk).not.toContain('tk_secret')
+    expect(store.getAPIToken()).toBe('tk_secret')
+    expect(store.getJWT()).toBe('a.b.c')
+    expect(store.getSecretStorageStatus('linux')).toBe('encrypted')
+    expect(existsSync(join(state.dir, 'auth.json.bak'))).toBe(false)
+
+    // Idempotent: a second run has nothing to migrate.
+    expect(store.migratePlainSecretsToEncrypted()).toBe(0)
+  })
+
+  it('does not migrate while encryption is unavailable', async () => {
+    state.available = false
+    const store = await loadStore()
+    store.storeAPIToken('tk_secret', 4102444800)
+    expect(store.migratePlainSecretsToEncrypted()).toBe(0)
+    expect(readFileSync(join(state.dir, 'auth.json'), 'utf8')).toContain('plain:tk_secret')
   })
 })

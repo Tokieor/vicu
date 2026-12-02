@@ -3,8 +3,8 @@
  * Free of Electron so it can be tested.
  *
  * - encrypted: the OS keychain (DPAPI, macOS Keychain, libsecret or KWallet) protects them.
- * - obfuscated: Linux "basic" backend. Chromium's safeStorage reports encryption as available
- *   there, but the key is a constant, so it only obscures the value.
+ * - obfuscated: a Linux backend that reports encryption as available but uses a constant key, so
+ *   it only obscures the value. Still classified separately from a real keychain.
  * - plaintext: safeStorage is unavailable (or a secret was stored while it was), so the value is
  *   in auth.json as written.
  */

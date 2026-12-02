@@ -3,9 +3,9 @@ import { app, safeStorage } from 'electron'
 /** Expiry far in the future for user-provided API tokens with no inherent expiry */
 export const API_TOKEN_NO_EXPIRY = 4102444800 // 2100-01-01T00:00:00Z
 
-import { existsSync } from 'fs'
+import { existsSync, unlinkSync } from 'fs'
 import { join } from 'path'
-import { readFileWithBackup, removeFileAndBackup, writeFileAtomic } from '../atomic-file'
+import { backupPathFor, readFileWithBackup, removeFileAndBackup, writeFileAtomic } from '../atomic-file'
 import { classifySecretStorage, type SecretStorageLevel } from './secret-storage'
 import type { OidcSignInMode } from '../../shared/oidc-browser'
 
@@ -88,15 +88,16 @@ function writeStore(data: AuthStore): void {
 // decrypt raw plaintext as base64 and permanently wedge auth until the user
 // logged in again. Such a token sits in auth.json as written (file mode 600).
 // Vicu does not hide that: getSecretStorageStatus() reports it and Settings shows a
-// warning (D-AUTH-4). Linux is a related case: the app pins Chromium's "basic"
-// password store, where safeStorage works but only obfuscates (constant key), so the
-// status there is 'obfuscated', never 'encrypted'.
+// warning (D-AUTH-4). Such values are upgraded by migratePlainSecretsToEncrypted() on a
+// later start once a keyring exists. Linux uses the OS keyring (libsecret/KWallet) when
+// one is usable; without one it falls back to "basic", where safeStorage offers no
+// encryption. See auth/linux-keyring.ts.
 const PLAIN_PREFIX = 'plain:'
 
 /**
- * How the secrets in auth.json are protected right now: 'encrypted', 'obfuscated' (Linux basic
- * backend) or 'plaintext' (no encryption available, or a secret was written without it).
- * Settings shows a warning for anything but 'encrypted'.
+ * How the secrets in auth.json are protected right now: 'encrypted', 'obfuscated' (a Linux
+ * backend that only obfuscates) or 'plaintext' (no encryption available, or a secret was
+ * written without it). Settings shows a warning for anything but 'encrypted'.
  */
 export function getSecretStorageStatus(platform: NodeJS.Platform = process.platform): SecretStorageLevel {
   let encryptionAvailable = false
@@ -149,6 +150,48 @@ function decrypt(encoded: string): string | null {
     console.warn('[Auth] Failed to decrypt stored token:', err instanceof Error ? err.message : err)
     return null
   }
+}
+
+/**
+ * One-time upgrade for secrets written while safeStorage had no encryption. With a keyring now
+ * available, re-encrypt the `plain:` values in place so getSecretStorageStatus() reports
+ * 'encrypted' and Settings stops warning, without making the user sign in again. No-op when
+ * encryption is still unavailable. Returns the number of secrets migrated.
+ */
+export function migratePlainSecretsToEncrypted(): number {
+  let encryptionAvailable = false
+  try {
+    encryptionAvailable = safeStorage.isEncryptionAvailable()
+  } catch {
+    return 0
+  }
+  if (!encryptionAvailable) return 0
+
+  const store = readStore()
+  const migrated: { encoded: string; plain: string }[] = []
+  for (const field of ['jwt', 'api_token', 'refresh_token'] as const) {
+    const value = store[field]
+    if (typeof value !== 'string' || !value.startsWith(PLAIN_PREFIX)) continue
+    const plain = value.slice(PLAIN_PREFIX.length)
+    const encoded = encrypt(plain)
+    if (encoded.startsWith(PLAIN_PREFIX)) continue
+    store[field] = encoded
+    migrated.push({ encoded, plain })
+  }
+  if (migrated.length === 0) return 0
+
+  writeStore(store)
+  for (const { encoded, plain } of migrated) rememberSecret(encoded, plain)
+  // The atomic write backed up the old file, which still held the plaintext values.
+  try {
+    unlinkSync(backupPathFor(getAuthPath()))
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.warn('[Auth] Could not remove the plaintext auth.json backup:', err instanceof Error ? err.message : err)
+    }
+  }
+  console.log(`[Auth] Re-encrypted ${migrated.length} stored secret(s) with the OS keyring.`)
+  return migrated.length
 }
 
 export function extractJWTExp(jwt: string): number | null {

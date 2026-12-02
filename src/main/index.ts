@@ -20,7 +20,8 @@ import { startUpdateChecks, type UpdateChecksHandle } from './update-schedule'
 import { isMac, isWindows, isLinux } from './platform'
 import { setupApplicationMenu } from './app-menu'
 import { applyLanguage, onMainLanguageChange } from './i18n'
-import { storeAPIToken, getAPIToken, API_TOKEN_NO_EXPIRY } from './auth/token-store'
+import { storeAPIToken, getAPIToken, API_TOKEN_NO_EXPIRY, migratePlainSecretsToEncrypted } from './auth/token-store'
+import { decideLinuxPasswordStore } from './auth/linux-keyring'
 import { clearTaskBadge, reapplyTaskBadge } from './badge'
 import { replayPendingActions } from './sync'
 import { flushOfflineQueue } from './offline/service'
@@ -839,18 +840,18 @@ if (isStaleBridgeLaunch(process.argv)) {
 registerWebSecurity()
 registerTextContextMenu()
 
-// Linux: force Chromium's "basic" password-store backend. The default is
-// "detect", which tries libsecret (gnome-keyring / KWallet) and falls back
-// to the basic backend if nothing is found. The detection path, however,
-// deadlocks when the secrets service is running but the "login" keyring
-// collection doesn't exist — common on fresh user accounts and minimal
-// desktop installs — and in that state `safeStorage.isEncryptionAvailable()`
-// returns false so `encryptString()` throws. Pinning to "basic" avoids the
-// deadlock and gives safeStorage a working (if obfuscated-not-encrypted)
-// backend on any Linux system without requiring an unlocked keyring.
-// Must be set before `app.whenReady()`.
+// Linux: use the OS keyring for safeStorage when one is actually available, so sign-in tokens
+// are encrypted instead of being stored as plaintext. The old code pinned "basic" everywhere to
+// dodge a Chromium deadlock on systems whose secrets service has no "login" collection; Electron
+// 44's basic backend offers no encryption at all, which left tokens on disk in plaintext.
+// decideLinuxPasswordStore() keeps that fallback for systems without a usable keyring and only
+// opts into libsecret/KWallet when the desktop advertises one or the Secret Service has a login
+// collection. VICU_PASSWORD_STORE=basic forces the old behaviour. Must run before app.whenReady().
 if (isLinux) {
-  app.commandLine.appendSwitch('password-store', 'basic')
+  const decision = decideLinuxPasswordStore(process.env)
+  if (decision.desktopHint) process.env.XDG_CURRENT_DESKTOP = decision.desktopHint
+  app.commandLine.appendSwitch('password-store', decision.backend)
+  console.log(`[Auth] Linux password-store=${decision.backend} (${decision.reason})`)
 }
 
 // CLI argument parsing. Primarily used on Wayland as an escape hatch for
@@ -948,6 +949,9 @@ if (!gotLock) {
   app.setAppUserModelId(appUserModelId({ packaged: app.isPackaged, userDataOverride: !!process.env.VICU_USER_DATA_DIR }))
 
   app.whenReady().then(async () => {
+    // Upgrade secrets written by an earlier run without a keyring (plain:) now that the backend
+    // is chosen. Before any token read so auth and the Settings notice see encrypted values.
+    migratePlainSecretsToEncrypted()
     // Attachments opened in a previous session (D-IPC-2). Only the primary
     // instance gets here, so nothing else is using the folder.
     cleanAttachmentTempDir(app.getPath('temp'))
