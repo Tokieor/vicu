@@ -14,9 +14,10 @@ import { applyZoomToAllWindows, applyZoomToWebContents, applyZoomToWindow, zoomF
 type Contents = Parameters<typeof applyZoomToWebContents>[0]
 type Win = Parameters<typeof applyZoomToWindow>[0]
 
-function mockContents(current: number) {
+function mockContents(current: number, url = 'file:///opt/Vicu/resources/renderer/index.html') {
   return {
     isDestroyed: () => false,
+    getURL: vi.fn(() => url),
     getZoomFactor: vi.fn(() => current),
     setZoomFactor: e.setZoomFactor,
     once: vi.fn(),
@@ -51,6 +52,16 @@ describe('applyZoomToWebContents', () => {
     const c = { ...mockContents(1), isDestroyed: () => true }
     applyZoomToWebContents(c as unknown as Contents, { zoom_factor: 1.5 })
     expect(e.setZoomFactor).not.toHaveBeenCalled()
+  })
+
+  it('keeps quick entry and quick view popups at 100%', () => {
+    const entry = mockContents(1.25, 'file:///opt/Vicu/resources/renderer/quick-entry/index.html')
+    const view = mockContents(1.25, 'http://localhost:5173/quick-view/index.html#/x')
+    applyZoomToWebContents(entry as unknown as Contents, { zoom_factor: 1.25 })
+    applyZoomToWebContents(view as unknown as Contents, { zoom_factor: 1.25 })
+    expect(e.setZoomFactor).toHaveBeenCalledTimes(2)
+    expect(e.setZoomFactor).toHaveBeenNthCalledWith(1, 1)
+    expect(e.setZoomFactor).toHaveBeenNthCalledWith(2, 1)
   })
 })
 

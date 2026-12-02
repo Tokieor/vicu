@@ -14,13 +14,31 @@ export function zoomFactorOf(config: Pick<AppConfig, 'zoom_factor'> | null | und
   return normalizeZoomFactor(config?.zoom_factor)
 }
 
+/**
+ * 快速录入/快速查看是固定宽度的浮层，底部工具栏在 CSS 层已经排好版。
+ * 跟随全局缩放会让 CSS 视口变窄、按钮换行，所以这两个窗口恒定保持 100%。
+ */
+const POPUP_URL = /\/quick-(?:entry|view)\/index\.html(?:$|[?#])/
+
+function zoomFactorFor(
+  contents: WebContents,
+  config: Pick<AppConfig, 'zoom_factor'> | null | undefined,
+): number {
+  try {
+    if (POPUP_URL.test(contents.getURL())) return 1
+  } catch {
+    // 窗口关闭过程中 getURL() 可能抛错，按普通窗口处理即可。
+  }
+  return zoomFactorOf(config)
+}
+
 /** 应用到一个 webContents（幂等：已经是该值时不动）。 */
 export function applyZoomToWebContents(
   contents: WebContents | null | undefined,
   config: Pick<AppConfig, 'zoom_factor'> | null | undefined,
 ): void {
   if (!contents || contents.isDestroyed()) return
-  const factor = zoomFactorOf(config)
+  const factor = zoomFactorFor(contents, config)
   try {
     if (Math.abs(contents.getZoomFactor() - factor) < 0.001) return
     contents.setZoomFactor(factor)
