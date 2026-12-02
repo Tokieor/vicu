@@ -417,6 +417,27 @@ const CLOCK_RE = new RegExp(
     `)`,
 )
 
+/**
+ * 在文本正文里找时刻用的搜索版正则（不锚定起点）。
+ *
+ * 与 {@link CLOCK_RE} 的差别：
+ *   - 去掉开头的可选前导空白（搜索时前导空白不属于时刻本身）；
+ *   - 第一个分支要求「时段词 + 小时」，不再收孤立的「下午」——正文里单独一个时段词
+ *     说不出具体时刻，不能据此摘标题；
+ *   - 左边界 `(?<![\d.:：])` 防止从 "121:30"、"3.5点" 里切出半截数字。
+ *
+ * 只在锚定匹配没命中、又没有日期短语时才用它，避免改变已有时例的行为。
+ */
+const CLOCK_FIND_RE = new RegExp(
+  `(?<![\\d.:：])(?:` +
+    `(?<period>${PERIOD_SRC})\\s*(?<h>${NUM_SRC})\\s*[点时](?:\\s*(?<min>${MINUTE_SRC}))?` +
+    `|(?<h2>${NUM_SRC})\\s*[点时](?:\\s*(?<min2>${MINUTE_SRC}))?` +
+    `|(?<h4>\\d{1,2})(?:\\s*[:：]\\s*(?<m4>\\d{2}))?\\s*(?<ampm>[ap])\\.?m` +
+    `|(?<h3>\\d{1,2})\\s*[:：]\\s*(?<m3>\\d{2})` +
+    `)`,
+  'g',
+)
+
 interface ClockCandidate {
   start: number
   end: number
@@ -438,12 +459,12 @@ function parseMinute(raw: string | undefined): number | null {
   return value !== null && value >= 0 && value <= 59 ? value : null
 }
 
-function matchClockPhrase(text: string, from: number, inherited: ZhPeriod | null): ClockCandidate | null {
-  const rest = text.slice(from)
-  const m = CLOCK_RE.exec(rest)
-  if (!m?.groups) return null
-
-  const groups = m.groups
+function clockCandidateFromGroups(
+  groups: Record<string, string | undefined>,
+  start: number,
+  end: number,
+  inherited: ZhPeriod | null,
+): ClockCandidate | null {
   let hour: number | null = null
   let minute = 0
   let explicitHour = false
@@ -465,15 +486,55 @@ function matchClockPhrase(text: string, from: number, inherited: ZhPeriod | null
   }
   if (hour !== null && (hour > 23 || minute < 0 || minute > 59)) return null
 
-  const lead = /^[\s,，、]*/.exec(m[0])?.[0].length ?? 0
   return {
-    start: from + lead,
-    end: from + m[0].length,
+    start,
+    end,
     hour,
     minute,
     period: groups.period ? periodOf(groups.period) : inherited,
     explicitHour,
   }
+}
+
+function matchClockPhrase(text: string, from: number, inherited: ZhPeriod | null): ClockCandidate | null {
+  const rest = text.slice(from)
+  const m = CLOCK_RE.exec(rest)
+  if (!m?.groups) return null
+
+  const lead = /^[\s,，、]*/.exec(m[0])?.[0].length ?? 0
+  return clockCandidateFromGroups(m.groups, from + lead, from + m[0].length, inherited)
+}
+
+/**
+ * 在正文任意位置找一个明确写出的时刻，给「测试cachy通知 21：30」这种标题用。
+ *
+ * 保守策略，宁可漏读也不误读：
+ *   - 冒号时刻（21:30 / 21：30）、带分钟的点/时（21点30分）、时段词+点（下午3点）、
+ *     am/pm（3pm / 3:30pm）都算强信号，直接收。
+ *   - 裸「3点」这种没写分钟、又没时段词的，要求它前后是空白、标点或标点式边界，
+ *     避免把「第3点」「方案二点」之类的序号/列表误当成时间。
+ *   - 一个标题里出现多个时刻时只取最靠前的一个：任务只能有一个截止时间，
+ *     其余保持原文，交给用户自己删改。
+ */
+function findClockInText(text: string, inherited: ZhPeriod | null): ClockCandidate | null {
+  CLOCK_FIND_RE.lastIndex = 0
+  let first: ClockCandidate | null = null
+  for (const m of text.matchAll(CLOCK_FIND_RE)) {
+    if (!m.groups) continue
+    const start = m.index ?? 0
+    const end = start + m[0].length
+    // 裸小时（没有分钟、没有时段词）：前后必须留出边界，避免序号误读。
+    const bareHour = m.groups.h2 !== undefined && m.groups.min2 === undefined && m.groups.period === undefined
+    if (bareHour) {
+      const before = start > 0 ? text[start - 1] : ''
+      const after = end < text.length ? text[end] : ''
+      if (/[\u4e00-\u9fa5\d]/.test(before) || /[\u4e00-\u9fa5\d]/.test(after)) continue
+    }
+    const candidate = clockCandidateFromGroups(m.groups, start, end, inherited)
+    if (!candidate || candidate.hour === null) continue
+    if (!first || candidate.start < first.start) first = candidate
+  }
+  return first
 }
 
 // --- 对外接口 -------------------------------------------------------------------------------
@@ -570,7 +631,11 @@ export function parseZhDate(text: string, reference: Date = new Date()): ZhDateM
     }
   }
 
-  const clockHit = matchClockPhrase(text, clockFrom, dateHit?.period ?? null)
+  let clockHit = matchClockPhrase(text, clockFrom, dateHit?.period ?? null)
+  // 没有日期短语、标题也不是以时刻开头时，在正文里找一次明确时刻。
+  // 有日期时不动：那种情况时刻必须在日期之后，沿用原来的锚定规则，
+  // 免得把日期之前的数字（"3月21:30" 里的 3）误当成时刻。
+  if (!dateHit && !clockHit) clockHit = findClockInText(text, null)
   if (!dateHit && !clockHit) return null
   // 只有时段（"下午"）：说得清一天里的哪一段，但说不出日期，交给调用方当没写。
   if (!dateHit && clockHit?.hour === null) return null

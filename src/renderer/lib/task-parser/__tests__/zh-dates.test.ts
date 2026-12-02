@@ -401,3 +401,57 @@ describe('同一天的时刻区间（下午一点到六点）', () => {
     expect(parseWhenText('下午一点到六点', NOW, undefined, null, false)).toBeNull()
   })
 })
+
+describe('正文中间的中文时刻', () => {
+  it('标题前段是普通文字时也能读出时刻（半角/全角冒号）', () => {
+    for (const text of ['测试cachy通知 21：30 21点30分', '测试cachy通知 21:30 21点30分']) {
+      const hit = parseZhDate(text, NOW)
+      expect(hit, text).not.toBeNull()
+      expect(clock(hit!.date), text).toBe('21:30')
+      expect(hit!.hasTime, text).toBe(true)
+      expect(text.slice(hit!.start, hit!.end), text).toBe(text.includes('：') ? '21：30' : '21:30')
+    }
+  })
+
+  it('带分钟的点/时、时段词+点、am/pm 都算强信号', () => {
+    expectParse('测试 21点30分', { date: '2026-11-11', time: '21:30', hasTime: true })
+    expectParse('开会 下午3点', { date: '2026-11-11', time: '15:00', hasTime: true })
+    expectParse('复盘 3pm', { date: '2026-11-11', time: '15:00', hasTime: true })
+    expectParse('复盘 3:30pm', { date: '2026-11-11', time: '15:30', hasTime: true })
+  })
+
+  it('裸「3点」要求前后是边界', () => {
+    // 基准时刻 09:00，3 点已过，按「时刻已过落明天」的约定是次日。
+    expectParse('开会 3点', { date: '2026-11-12', time: '03:00', hasTime: true })
+    expectParse('3点 开会', { date: '2026-11-12', time: '03:00', hasTime: true })
+    // 序号、列表、版本号不是时刻。
+    expect(parseZhDate('第3点要讨论', NOW)).toBeNull()
+    expect(parseZhDate('方案二点改进', NOW)).toBeNull()
+    expect(parseZhDate('会议记录 v2.3 发布', NOW)).toBeNull()
+    // 数字中间不应切出半截时刻。
+    expect(parseZhDate('编号121:30的记录', NOW)).toBeNull()
+  })
+
+  it('多个时刻只取最靠前的一个，其余留在标题里', () => {
+    const result = parse('测试cachy通知 21：30 21点30分', ZH, NOW)
+    expect(result.title).toBe('测试cachy通知 21点30分')
+    expect(clock(result.dueDate)).toBe('21:30')
+    expect(result.dueHasTime).toBe(true)
+    expect(result.tokens.filter((token) => token.type === 'date')).toHaveLength(1)
+  })
+
+  it('有日期短语时保持原规则：时刻必须在日期之后，不回退到正文搜索', () => {
+    // 日期在前、时刻紧跟：照旧解析。
+    expectParse('明天 21：30 开会', { date: '2026-11-12', time: '21:30', hasTime: true })
+    // 日期后隔着普通文字的时刻不强行读进来（沿用锚定规则，不改既有行为）。
+    expectParse('今天要处理 21：30 的告警', { date: '2026-11-11', time: '12:00', hasTime: false })
+  })
+
+  it('另外两种语法模式依然不读正文里的中文时刻', () => {
+    for (const mode of ['todoist', 'vikunja'] as const) {
+      const result = parse('测试cachy通知 21：30', { enabled: true, syntaxMode: mode }, NOW)
+      expect(result.title, mode).toBe('测试cachy通知 21：30')
+      expect(result.dueDate, mode).toBeNull()
+    }
+  })
+})
