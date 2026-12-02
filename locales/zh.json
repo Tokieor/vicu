@@ -702,7 +702,9 @@
         "progress": "在侧边栏显示项目进度",
         "taskCount": "在侧边栏显示任务数",
         "showDone": "显示已完成任务",
-        "showDoneNote": "每个项目末尾都有一行「已完成」，可以展开。"
+        "showDoneNote": "每个项目末尾都有一行「已完成」，可以展开。",
+        "anytimeExcludeDated": "在「随时」中隐藏有截止日期的任务",
+        "anytimeExcludeDatedNote": "「随时」只显示没有截止日期的任务。"
       }
     },
     "savedFilters": {
@@ -946,6 +948,18 @@
       "noProjects": "你还没有项目。",
       "proOnly": "仅在工作模式下显示 Pro",
       "proOnlyNote": "在「个人」模式下，此设备等同于关闭了 Pro。Pro 的任何内容都不会被更改或丢失。"
+    },
+    "copyLink": {
+      "label": "复制任务链接",
+      "vicuDeeplink": "Vicu 深链",
+      "vikunja": "Vikunja 链接",
+      "vicuWeb": "Vicu 网页链接",
+      "vicuDeeplinkNote": "复制可在 Vicu 中打开任务的链接（{{example}}）。",
+      "vikunjaNote": "复制可在 Vikunja 中打开任务的链接（{{example}}）。",
+      "vicuWebNote": "复制可在 Vicu 网页中打开任务的链接（{{example}}）。",
+      "webUrlLabel": "Vicu 网页地址",
+      "webUrlInvalid": "请输入以 https:// 或 http:// 开头的完整网址。",
+      "webUrlFallbackNote": "留空则使用此地址（{{origin}}）。"
     }
   },
   "notes": {
@@ -1669,12 +1683,21 @@
     "repeat": {
       "ends": "结束",
       "never": "从不",
-      "onDay": "指定日期",
-      "afterTimes": "按次数",
       "lastDay": "最后一天",
       "timesLeft": "剩余次数",
-      "moreTimes": "次，含本次",
-      "catchUp": "补上：跳过已过去的日期"
+      "badge": "PRO",
+      "onDate": "按日期",
+      "after": "之后",
+      "decreaseCount": "减少次数",
+      "increaseCount": "增加次数",
+      "timesIncludingThis": "次（含本次）",
+      "skipMissed": "跳过错过的日期",
+      "skipMissedHint": "若延迟完成，则跳到下一次，而不是堆叠逾期日期。",
+      "skipMissedCompletionHint": "无需设置 —— 始终从完成日期算起。",
+      "summaryUntil": "，直到 {{date}}",
+      "summaryFinal": "，最后一次",
+      "summaryTimesTotal": "，共 {{count}} 次",
+      "summarySkipsMissed": "跳过错过的日期"
     },
     "verdict": {
       "delivered": "已交付",
@@ -1891,6 +1914,211 @@
       "add": "添加",
       "keys": "Enter：下一个。S：跳过。A：缺席。在承诺上：按 1 到 6 给出判定。",
       "everyone": "每个人都轮过了。结束会议以撰写纪要。"
+    },
+    "standardWork": {
+      "title": "标准作业",
+      "new": "新建",
+      "outOfOffice": "不在岗",
+      "oooDone": "已将今天标记为不在岗",
+      "oooTag": "不在岗",
+      "summary": "本日完成 {{done}}/{{total}} · 本月工作日出勤 {{monthDone}}/{{monthTotal}} · {{pdca}} 条 PDCA 想法",
+      "emptyTitle": "暂无标准作业",
+      "emptySubtitle": "写下执行周期性管理任务的最佳已知方法，到现场（Gemba）验证，并通过 PDCA 持续改进。",
+      "edit": "编辑",
+      "done": "完成",
+      "add": "添加",
+      "todayAll": "全部",
+      "flagDeviation": "标记偏差",
+      "addPdca": "添加 PDCA 想法",
+      "pdcaPlaceholder": "怎样能让这项标准更好？",
+      "pdcaSaved": "PDCA 想法已保存",
+      "resolvePdca": "标记完成",
+      "updateToVersion": "更新到 v{{version}}",
+      "versionUpdated": "标准已更新到 v{{version}}",
+      "deviationLogged": "偏差已记录",
+      "deviationPushed": "偏差已记录并加入会议准备",
+      "deviationLine": "偏差（{{date}}）· {{text}}",
+      "pdcaLine": "PDCA 想法 · {{text}}",
+      "openLinkedMeeting": "打开关联的会议准备",
+      "cadence": {
+        "daily": "每天 · 工作日",
+        "weekly": "每周",
+        "monthly": "每月",
+        "workdays": "工作日"
+      },
+      "weekdays": {
+        "mon": "星期一",
+        "tue": "星期二",
+        "wed": "星期三",
+        "thu": "星期四",
+        "fri": "星期五",
+        "sat": "星期六",
+        "sun": "星期日"
+      },
+      "monthRule": {
+        "firstWorkday": "第一个工作日",
+        "lastWorkday": "最后一个工作日",
+        "dayOfMonth": "每月几号",
+        "dayShort": "{{day}} 日"
+      },
+      "dialog": {
+        "new": "新建标准作业",
+        "edit": "编辑标准作业",
+        "title": "名称",
+        "titlePlaceholder": "例如：早班二层现场巡查",
+        "cadence": "频率",
+        "weekday": "目标日",
+        "anyWorkday": "任意工作日",
+        "monthRule": "每月何时",
+        "monthDay": "每月几号",
+        "time": "目标时间",
+        "duration": "分钟数",
+        "reference": "参考 / SOP",
+        "referencePlaceholder": "SOP / 看板",
+        "linkedMeeting": "关联的管理会议",
+        "noMeeting": "无",
+        "steps": "当前最佳方法（步骤）",
+        "addStepPlaceholder": "添加一个步骤…",
+        "removeStep": "移除步骤",
+        "delete": "删除",
+        "cancel": "取消",
+        "save": "保存"
+      },
+      "deviation": {
+        "title": "标记偏差",
+        "what": "哪方面偏离了标准？",
+        "placeholder": "例如：B 工位缺少交接记录",
+        "pushToMeeting": "同时加入管理会议",
+        "keepOnly": "仅保留在标准作业中",
+        "submit": "记录偏差"
+      },
+      "bump": {
+        "title": "将标准更新到 v{{version}}",
+        "note": "找到更好的方法后，更新书面方法使其成为新的基准。",
+        "why": "改进了什么？",
+        "whyPlaceholder": "例如：增加交接检查以发现夜间缺陷",
+        "publish": "发布 v{{version}}"
+      }
+    },
+    "leadershipMeetings": {
+      "nav": {
+        "heading": "会议",
+        "new": "新建会议"
+      },
+      "todayHeading": "管理会议 · {{week}}",
+      "ready": "就绪",
+      "preppedShort": "{{ready}}/{{total}} 已准备",
+      "preppedCount": "已准备 {{ready}}/{{total}}",
+      "notFound": "未找到会议",
+      "backToStandardWork": "返回标准作业",
+      "prevWeek": "上一周",
+      "nextWeek": "下一周",
+      "editMeeting": "编辑会议",
+      "exportButton": "导出",
+      "tabs": {
+        "prepare": "准备",
+        "run": "进行与记录",
+        "template": "模板"
+      },
+      "kind": {
+        "discuss": "讨论",
+        "decision": "决策",
+        "escalate": "升级",
+        "fyi": "知悉"
+      },
+      "live": {
+        "deviationsCount_other": "本周 {{count}} 项标准作业偏差",
+        "deviationsNone": "本周没有标准作业偏差",
+        "initiativesCount_other": "组合中 {{count}} 项进行中的举措",
+        "linkedGroup": "关联到 {{group}}",
+        "overdueHint": "查看逾期行动项"
+      },
+      "markDraft": "标记为草稿",
+      "markPrepped": "标记已准备",
+      "preppedCheck": "已准备",
+      "addTalkingPoints": "添加议题…",
+      "standingLabel": "每周",
+      "notesPlaceholder": "{{week}} 的议题、数据或待决策事项…",
+      "privateNotePlaceholder": "私密笔记（不导出到议程）…",
+      "lastWeek": "上周",
+      "makeStanding": "设为每周固定",
+      "promotedStanding": "已加入每周固定模板",
+      "carryNextWeek": "顺延到下周",
+      "carriedNextWeek": "已复制到下周",
+      "remove": "移除",
+      "addTopic": "添加议题",
+      "newTopicPlaceholder": "议题标题…",
+      "capture": {
+        "action": "行动项",
+        "decision": "决策",
+        "topic": "议题",
+        "chapter": "章节",
+        "capturingHere": "正在记录",
+        "actionPlaceholder": "$张三 周五发送修订报价（创建可跟踪任务 / 承诺）",
+        "decisionPlaceholder": "记录本章节达成的决策…",
+        "topicPlaceholder": "为本章节添加新议题…",
+        "actionSaved": "行动项已记录并加入任务",
+        "decisionSaved": "决策已记录",
+        "topicSaved": "议题已添加"
+      },
+      "template": {
+        "note": "每周都从这些章节和固定议题干净地开始。",
+        "moveUp": "上移章节",
+        "moveDown": "下移章节",
+        "removeChapter": "移除章节",
+        "addStandingPlaceholder": "添加每周固定议题…",
+        "liveNone": "普通议题",
+        "liveDeviations": "实时：标准作业偏差",
+        "liveOverdue": "实时：逾期行动项",
+        "liveInitiatives": "实时：组合举措",
+        "newChapterPlaceholder": "新章节标题…",
+        "minutes": "会议纪要",
+        "addChapter": "添加章节"
+      },
+      "dialog": {
+        "new": "新建管理会议",
+        "edit": "编辑管理会议",
+        "name": "会议名称",
+        "namePlaceholder": "例如：工厂管理团队",
+        "schedule": "时间安排",
+        "schedulePlaceholder": "例如：每周一 · 09:00",
+        "linkedGroup": "关联的 Pro 群组（可选）",
+        "noGroup": "无（独立）",
+        "linkedGroupHint": "记录的行动项和决策会自动标记此群组。",
+        "delete": "删除",
+        "cancel": "取消",
+        "save": "保存"
+      },
+      "defaults": {
+        "chapterPeople": "安全与人员",
+        "topicUpdates": "重要进展与风险",
+        "chapterOperations": "运营与指标",
+        "topicDeviations": "标准作业偏差与 PDCA",
+        "chapterDecisions": "决策与行动项",
+        "topicOverdue": "逾期行动项与升级"
+      },
+      "export": {
+        "title": "导出",
+        "agenda": "议程",
+        "minutes": "纪要",
+        "minutesAndActions": "纪要与行动项",
+        "decisions": "决策",
+        "actions": "行动项",
+        "privateLabel": "私密",
+        "due": "截止",
+        "richText": "富文本",
+        "markdown": "Markdown",
+        "includeNotes": "笔记",
+        "includeTimeboxes": "时间块",
+        "includePrivate": "包含私密笔记",
+        "downloadMd": "下载 .md",
+        "print": "打印 / PDF",
+        "copyRich": "复制到 Teams / Outlook",
+        "copyMarkdown": "复制 Markdown",
+        "copiedRich": "已复制格式化议程",
+        "copiedMarkdown": "已复制 Markdown",
+        "downloaded": "已下载 Markdown 文件"
+      }
     }
   },
   "proText": {
@@ -3061,7 +3289,8 @@
         "empty": "暂无已完成的任务",
         "failed": "无法加载已完成的任务。",
         "retry": "重试",
-        "showMore": "显示更多"
+        "showMore": "显示更多",
+        "uncheckAll": "全部取消勾选"
       }
     },
     "search": {
@@ -3207,7 +3436,14 @@
       "completeTask_other": "完成任务",
       "treatAsRequest": "视为请求",
       "saveAsTemplate": "保存为模板",
-      "deleteTask_other": "删除任务"
+      "deleteTask_other": "删除任务",
+      "copyLink_other": "复制链接",
+      "linkCopied_other": "已复制 {{count}} 个链接",
+      "copyLinkMissingWebUrl": "请在设置中配置 Vicu 网页地址以复制网页链接。",
+      "copyLinkInvalidWebUrl": "设置中的 Vicu 网页地址无效。",
+      "copyLinkMissingVikunjaUrl": "此服务器没有可用的 Vikunja 网页地址。",
+      "copyLinkFailed": "无法将链接复制到剪贴板。",
+      "openSettings": "设置"
     },
     "common": {
       "close": "关闭",
@@ -3336,10 +3572,63 @@
       "deleteFailed": "删除失败"
     },
     "recurrence": {
+      "title": "重复",
+      "daily": "每天",
+      "weekly": "每周",
+      "monthly": "每月",
+      "yearly": "每年",
       "custom": "自定义…",
-      "every": "每",
-      "fromCompletion": "从完成日期算起",
-      "apply": "应用"
+      "customTitle": "自定义重复",
+      "presets": "预设",
+      "customHint": "间隔、起点、结束",
+      "customHintBasic": "间隔与从完成日期算起",
+      "dontRepeat": "不重复",
+      "remove": "移除",
+      "cancel": "取消",
+      "save": "保存",
+      "repeatEvery": "重复间隔",
+      "fixedMonthly": "固定每月日期",
+      "decreaseInterval": "减小间隔",
+      "increaseInterval": "增大间隔",
+      "intervalCount": "间隔数",
+      "unit": "重复单位",
+      "unitDay_other": "天",
+      "unitWeek_other": "周",
+      "unitMonth": "月",
+      "unitYear_other": "年",
+      "repeatFrom": "重复起点",
+      "dueDate": "截止日期",
+      "fixedSchedule": "固定日程",
+      "sameCalendarDay": "同一日历日",
+      "completion": "完成时",
+      "afterFinish": "完成后",
+      "notForMonthly": "不适用于每月",
+      "noDueDateHint": "请先给任务添加截止日期，才能设置重复日程。",
+      "hintDaily": "每天",
+      "hintWeeklyDay": "每周{{weekday}}",
+      "hintWeekly": "每 7 天",
+      "hintMonthlyDay": "每月 {{day}} 日",
+      "hintMonthly": "每月同一天",
+      "hintYearly": "每 365 天",
+      "summaryEveryDay": "每天",
+      "summaryEveryDays": "每 {{count}} 天",
+      "summaryEveryWeek": "每周",
+      "summaryEveryWeeks": "每 {{count}} 周",
+      "summaryEveryWeekOn": "每周{{weekday}}",
+      "summaryEveryWeeksOn": "每 {{count}} 周{{weekday}}",
+      "summaryEveryMonthOn": "每月 {{day}} 日",
+      "summaryEveryMonth": "每月同一日期",
+      "summaryEveryYearOn": "每年 {{date}}",
+      "summaryEveryYear": "每年",
+      "summaryEveryYears": "每 {{count}} 年",
+      "summaryCompletionDay_other": "{{count}} 天",
+      "summaryCompletionWeek_other": "{{count}} 周",
+      "summaryCompletionYear_other": "{{count}} 年",
+      "summaryFromDue": "按 {{frequency}} 重复",
+      "summaryFromCompletion": "完成后 {{interval}} 重复",
+      "chipAfterDone": "{{label}} · 完成后",
+      "chipTimesLeft": "{{label}}（还剩 {{count}} 次）",
+      "chipUntil": "{{label}} · 直到 {{date}}"
     },
     "selection": {
       "toolbar": "已选任务",
@@ -3407,7 +3696,8 @@
       "deleteTask": "删除任务",
       "comments": "评论",
       "commentsCount": "评论，{{number}} 条",
-      "commentsCountNew": "评论，{{number}} 条，有新的"
+      "commentsCountNew": "评论，{{number}} 条，有新的",
+      "subtask": "子任务"
     },
     "description": {
       "uploadFailed": "上传失败",
@@ -3505,6 +3795,9 @@
       "sequence": "顺序中的后一项",
       "theirs": "对方的承诺",
       "afterWithMore": "等待：{{title}}，另有 {{count}} 项"
+    },
+    "openCard": {
+      "failed": "无法打开任务：{{error}}"
     }
   },
   "composer": {
@@ -3850,7 +4143,9 @@
       "markReviewed": "标记为已回顾",
       "reviewCadence": "回顾周期",
       "excludeFromReview": "排除出回顾",
-      "archive": "归档"
+      "archive": "归档",
+      "standaloneList": "独立列表",
+      "uncheckAll": "全部取消勾选"
     },
     "dialog": {
       "editProject": "编辑项目",
@@ -3922,7 +4217,14 @@
       "inboxFailed": "无法更改收件箱",
       "markedReviewed": "已将 {{title}} 标记为已回顾",
       "excluded": "已将「{{title}}」排除在回顾之外",
-      "included": "已将「{{title}}」纳入回顾"
+      "included": "已将「{{title}}」纳入回顾",
+      "standaloneBadge": "独立列表",
+      "uncheckAllConfirm": "全部取消勾选",
+      "uncheckAllQuestion_other": "取消勾选「{{title}}」中的 {{count}} 个已完成任务？",
+      "uncheckAllQuestionSections_other": "取消勾选「{{title}}」及其分区中的 {{count}} 个已完成任务？",
+      "uncheckAllDone_other": "已取消勾选「{{title}}」中的 {{count}} 个任务",
+      "uncheckAllFailed": "无法取消勾选「{{title}}」中的 {{count}} 个任务",
+      "uncheckAllNone": "没有可取消勾选的已完成任务"
     },
     "categoryActions": {
       "created": "已创建分类「{{name}}」",
@@ -4096,7 +4398,8 @@
       "waitingOn": "等待中",
       "people": "成员",
       "portfolio": "项目组合",
-      "sponsorDesk": "赞助人工作台"
+      "sponsorDesk": "赞助人工作台",
+      "standardWork": "标准作业"
     },
     "projects": {
       "archived": "已归档",

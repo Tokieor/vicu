@@ -14,6 +14,9 @@ import { api } from '@/lib/api'
 import type { Task } from '@/lib/vikunja-types'
 import { ListSkeleton } from '@/components/shared/ListSkeleton'
 import { useAvailabilityView } from '@/hooks/use-availability'
+import { useStandaloneProjects } from '@/hooks/use-standalone-projects'
+import { useAnytimeExcludeDatedSetting } from '@/hooks/use-synced-prefs'
+import { isNoDueDate } from '@/lib/due-dates'
 import { HiddenSummary, ViewSwitch } from '@/components/pro/ViewSwitch'
 
 export function AnytimeView() {
@@ -22,8 +25,14 @@ export function AnytimeView() {
   const { data: loaded = [], isLoading } = useTasks(params, true, true)
   // Pro: Available, Remaining or All (cross-app semantics 21.2); off, every task as before.
   const availability = useAvailabilityView('anytime')
-  const tasks = useMemo(() => availability.filter(loaded), [availability, loaded])
-  const hiddenCount = availability.hidden(loaded)
+  const { filterOut: filterOutStandalone } = useStandaloneProjects()
+  const { excludeDated } = useAnytimeExcludeDatedSetting()
+  const visible = useMemo(() => {
+    const withoutStandalone = filterOutStandalone(loaded, true)
+    return excludeDated ? withoutStandalone.filter((task) => isNoDueDate(task.due_date)) : withoutStandalone
+  }, [filterOutStandalone, loaded, excludeDated])
+  const tasks = useMemo(() => availability.filter(visible), [availability, visible])
+  const hiddenCount = availability.hidden(visible)
   const { data: projectData, isLoading: projectsLoading } = useProjects()
   const [inboxProjectId, setInboxProjectId] = useState<number | undefined>()
 

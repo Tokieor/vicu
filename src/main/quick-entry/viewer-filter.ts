@@ -2,7 +2,7 @@ import type { ViewerFilter } from '../config'
 import type { CustomList } from '../../shared/config-types'
 import { filterCustomList, type CustomListContext, type CustomListTask } from '../../shared/custom-list-filter'
 import { sortCustomListTasks, type CustomListSortable } from '../../shared/custom-list-sort'
-import { isUpcoming, toLocalDate } from '../../shared/due-dates'
+import { isNoDueDate, isUpcoming, toLocalDate } from '../../shared/due-dates'
 import { withoutNestedSubtasks } from '../../shared/nested-subtasks'
 import { passesWorkMode, type WorkMode, type WorkScope } from '../../shared/work-scope'
 import { blockStartsOn, type BlockFields } from '../../shared/time-blocks'
@@ -66,6 +66,10 @@ export interface SelectViewerTasksOptions {
   inboxProjectId?: number
   /** Who you are and which projects are shared, for a custom list's collaboration conditions. */
   context?: CustomListContext
+  /** Projects marked as standalone lists (section 25): hidden from Anytime and default custom lists. */
+  standaloneProjectIds?: ReadonlySet<number>
+  /** When true (synced `anytime.exclude_dated`), "anytime" leaves out tasks that have a due date. */
+  anytimeExcludeDated?: boolean
 }
 
 /**
@@ -91,9 +95,19 @@ export function selectViewerTasks<T extends CustomListTask>(
     case 'upcoming':
       return tasks.filter((task) => !task.done && isUpcoming(task.due_date, now))
     case 'anytime':
-      return tasks.filter((task) => !task.done && !(options.inboxProjectId && task.project_id === options.inboxProjectId))
-    default:
-      return filterCustomList(tasks, viewerFilter, today, options.context)
+      return tasks.filter(
+        (task) =>
+          !task.done
+          && !(options.inboxProjectId && task.project_id === options.inboxProjectId)
+          && !options.standaloneProjectIds?.has(task.project_id)
+          && (!options.anytimeExcludeDated || isNoDueDate(task.due_date)),
+      )
+    default: {
+      const context = options.standaloneProjectIds?.size
+        ? { ...options.context, standaloneProjectIds: options.standaloneProjectIds }
+        : options.context
+      return filterCustomList(tasks, viewerFilter, today, context)
+    }
   }
 }
 

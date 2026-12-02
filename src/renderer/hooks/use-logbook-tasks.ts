@@ -7,7 +7,9 @@ import { useCompletedTasksStore } from '@/stores/completed-tasks-store'
 import { logbookHasMore, logbookPageParams, logbookTasks } from '@/lib/logbook'
 import { mergeSmartListUndoWindow } from '@/lib/undo-window'
 import { parentTaskId, useWorkMode } from './use-work-mode'
+import { useStandaloneProjects } from './use-standalone-projects'
 import { workModeClause } from '../../shared/work-scope'
+import { combineLogbookClauses } from '../../shared/standalone-projects'
 import type { Task } from '@/lib/vikunja-types'
 
 function combinePages(results: UseQueryResult<Task[], Error>[]) {
@@ -32,7 +34,9 @@ export function useLogbookTasks() {
   // the device applies the rule to what comes back. Mode and scope are part of the query key, and a
   // mode that shows nothing asks for nothing.
   const work = useWorkMode()
-  const { clause, empty } = useMemo(() => workModeClause(work.scope, work.mode), [work.scope, work.mode])
+  const { standaloneIds, filterOut: filterOutStandalone } = useStandaloneProjects()
+  const { clause: workClause, empty } = useMemo(() => workModeClause(work.scope, work.mode), [work.scope, work.mode])
+  const clause = useMemo(() => combineLogbookClauses(workClause, standaloneIds), [workClause, standaloneIds])
   const base = useMemo(
     () => (clause && filtered.filter ? { ...filtered, filter: `(${filtered.filter}) && ${clause}` } : filtered),
     [filtered, clause],
@@ -64,9 +68,10 @@ export function useLogbookTasks() {
   const tasks = useMemo(() => {
     const merged = mergeSmartListUndoWindow(logbookTasks(pages), completedTasks, pathname, previous.current)
     previous.current = merged
-    return empty ? [] : work.filter(merged, parentTaskId)
-  }, [pages, completedTasks, pathname, empty, work.filter])
+    return empty ? [] : filterOutStandalone(work.filter(merged, parentTaskId), true)
+  }, [pages, completedTasks, pathname, empty, work.filter, filterOutStandalone])
 
+  const loaded = useMemo(() => pages.flatMap((page) => page ?? []), [pages])
   const hasMore = logbookHasMore(pages)
   const loadMore = useCallback(() => {
     if (hasMore) setPageCount((count) => count + 1)
@@ -77,6 +82,9 @@ export function useLogbookTasks() {
 
   return {
     tasks,
+    /** Every row of the pages loaded, before anything is hidden: where a requested task would be. */
+    loaded,
+    pageCount,
     isLoading,
     error: firstError,
     hasMore,

@@ -6,9 +6,11 @@ import { cn } from '@/lib/cn'
 import { isNullDate } from '@/lib/date-utils'
 import { labelChipSolidStyle } from '@/lib/label-style'
 import { checklistLabel } from '@/lib/row-anatomy'
-import { formatRecurrenceLabel } from '@/lib/recurrence'
+import { formatRecurrenceChipLabel } from '@/lib/recurrence'
 import { formatDueDate } from '@/lib/date-utils'
+import { useAvailability } from '@/hooks/use-availability'
 import { useDateFormat } from '@/hooks/use-date-format'
+import { useProPrefs } from '@/hooks/use-pro-prefs'
 import { subtaskProgress } from '@/lib/task-hierarchy'
 import { useIsDark } from '@/hooks/use-is-dark'
 import { useProjects } from '@/hooks/use-projects'
@@ -171,8 +173,10 @@ export function TaskCardBar({
   onDelete,
   collab,
 }: TaskCardBarProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const isDark = useIsDark()
+  const { on: availabilityOn } = useAvailability()
+  const proPrefs = useProPrefs()
   const dateFormat = useDateFormat()
   const { data: projects } = useProjects()
   const { reminderFor } = useLocationReminders()
@@ -203,7 +207,15 @@ export function TaskCardBar({
   const attachmentCount = (task.attachments?.length ?? 0) + uploadsToShow(uploads, task.id, task.attachments ?? []).length
   const project = projects?.flat.find((p) => p.id === task.project_id)
   const dueText = hasDate ? (formatDueDate(task.due_date, new Date(), dateFormat, 'chip') ?? '') : ''
-  const repeatText = formatRecurrenceLabel(task.repeat_after ?? 0, task.repeat_mode ?? 0)
+  const proRepeatRule = availabilityOn && task.id > 0 ? proPrefs.repeatRule(task.id) : null
+  const repeatText = formatRecurrenceChipLabel(
+    task.repeat_after ?? 0,
+    task.repeat_mode ?? 0,
+    proRepeatRule,
+    availabilityOn && task.id > 0,
+    t,
+    dateFormat.locale || i18n.language || 'en-US',
+  )
   // A location reminder alone reads as its place ("Arrive: Home"), as on the phone.
   const reminderText = placeReminder && reminderCount === 1
     ? locationReminderLabel(placeReminder.trigger, placeReminder.placeName)
@@ -249,6 +261,7 @@ export function TaskCardBar({
           repeatAfter={task.repeat_after ?? 0}
           repeatMode={task.repeat_mode ?? 0}
           onRecurrenceChange={onRecurrenceChange}
+          taskId={task.id}
         />
       )}
 
@@ -281,7 +294,8 @@ export function TaskCardBar({
         open={is('subtasks')}
         buttonRef={subtasksRef}
         onClick={() => onToggle('subtasks')}
-        unsetLabel={t('task.card.subtasks')}
+        // Singular like the other empty chips: the visible word is part of the name ("Add subtask").
+        unsetLabel={t('task.card.subtask')}
         icon={<ListChecks className="h-3.5 w-3.5" aria-hidden="true" />}
       >
         <span>{checklistLabel(progress.completed, progress.total)}</span>
@@ -302,6 +316,7 @@ export function TaskCardBar({
           repeatMode={task.repeat_mode ?? 0}
           onRecurrenceChange={onRecurrenceChange}
           onClose={onClose}
+          dueDate={task.due_date}
           taskId={task.id}
         />
       )}

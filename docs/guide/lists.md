@@ -53,6 +53,8 @@ Upcoming shows tasks due from tomorrow on, grouped by day. On a phone, the day h
 
 Anytime is your backlog: every open task outside the Inbox, whether it has a date or not. It shows every project level.
 
+If you prefer Anytime to hold only undated tasks, turn on **Hide dated tasks in Anytime** in **Settings, Projects, Display** (synced to every device).
+
 Use it when you want to see everything in one place, or to pull a task forward by giving it a date.
 
 ![Anytime on the desktop](screen:desktop-anytime.webp)
@@ -60,6 +62,8 @@ Use it when you want to see everything in one place, or to pull a task forward b
 ## Logbook
 
 The Logbook lists completed tasks, grouped by the day you completed them, with the time of day. Older tasks load as you scroll or ask for more.
+
+Click a completed task to open it, the same as any other task: read its notes and comments, or change it, without reopening it first. On a phone, tap it.
 
 On a phone, **Settings, General, Logbook** sets whether the Logbook keeps tasks and for how many days. {phone}
 

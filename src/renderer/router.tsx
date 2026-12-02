@@ -123,6 +123,12 @@ const customListRoute = createRoute({
   component: CustomListView,
 })
 
+const taskLinkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/task/$taskId',
+  component: lazyRouteComponent(() => import('@/views/TaskLinkView'), 'TaskLinkView'),
+})
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -204,6 +210,18 @@ const sponsorRoute = createRoute({
   component: lazyRouteComponent(() => import('@/views/pro/SponsorView'), 'SponsorView'),
 })
 
+const standardWorkRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/standard-work',
+  component: lazyRouteComponent(() => import('@/views/pro/StandardWorkView'), 'StandardWorkView'),
+})
+
+const leadershipMeetingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/leadership-meeting/$meetingId',
+  component: lazyRouteComponent(() => import('@/views/pro/LeadershipMeetingView'), 'LeadershipMeetingView'),
+})
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   inboxRoute,
@@ -220,6 +238,7 @@ const routeTree = rootRoute.addChildren([
   projectRoute,
   tagRoute,
   customListRoute,
+  taskLinkRoute,
   settingsRoute,
   searchRoute,
   flaggedRoute,
@@ -232,6 +251,8 @@ const routeTree = rootRoute.addChildren([
   projectPlanRoute,
   portfolioRoute,
   sponsorRoute,
+  standardWorkRoute,
+  leadershipMeetingRoute,
 ])
 
 // Use hash history for Electron compatibility (file:// URLs don't support browser history)

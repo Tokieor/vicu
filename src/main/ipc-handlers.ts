@@ -1,6 +1,7 @@
 import { getProLedger, mutateProLedger, syncProLedger } from './pro-ledger-service'
 import { shell, dialog, app, nativeTheme, nativeImage, clipboard as electronClipboard, ClipboardItem as ElectronClipboardItem } from 'electron'
 import { currentWorkMode, currentWorkScope } from './work-scope-service'
+import { standaloneProjectIds, standaloneProjectKey } from '../shared/standalone-projects'
 import { isProEnabled } from '../shared/pro/settings'
 import { quickPromiseValue } from '../shared/pro/quick-promise'
 import { personLabelIds } from '../shared/pro/prefs'
@@ -48,7 +49,7 @@ import { syncCustomLists } from './custom-list-service'
 import { recordKnownSavedFilters } from './saved-filter-service'
 import { getSyncedPrefs, inboxChosenAtSetup, readSetupPreferences, setSyncedPreference } from './synced-preferences'
 import { forgetDeletedTask, loadRoutineCarriers, rememberCreatedTask } from './carrier-service'
-import { locationReminderKey, readLocationReminderPref, readSyncedPlaces } from '../shared/synced-prefs'
+import { ANYTIME_EXCLUDE_DATED_KEY, locationReminderKey, readAnytimeExcludeDated, readLocationReminderPref, readSyncedPlaces } from '../shared/synced-prefs'
 import { quickEntryLocationReminder } from './quick-entry/location-reminder'
 
 import { hasVicuMetadataMarker } from './custom-list-protocol'
@@ -703,6 +704,10 @@ export function registerIpcHandlers(): void {
       // Work and Personal (contract 22.4): the mode narrows the list after the viewer's own rules.
       const mode = currentWorkMode(config)
       const work = mode === 'all' ? undefined : { mode, scope: await currentScopeFor(config) }
+      // Standalone lists (contract 25.3): hidden from Anytime and default custom lists.
+      const projectsList = (await activeProjects.list(config.vikunja_url)) ?? []
+      const prefsValues = getSyncedPrefs().values
+      const standaloneIds = standaloneProjectIds(projectsList, (id) => prefsValues[standaloneProjectKey(id)], config.inbox_project_id)
       const tasks = selectQuickViewTasks(
         fetched,
         resolved,
@@ -710,6 +715,8 @@ export function registerIpcHandlers(): void {
           now,
           context,
           work,
+          standaloneProjectIds: standaloneIds,
+          anytimeExcludeDated: readAnytimeExcludeDated(prefsValues[ANYTIME_EXCLUDE_DATED_KEY]),
           inboxProjectId: config.inbox_project_id,
           keep: (task) => !hasVicuMetadataMarker(task.description)
             && (!activeProjectIds || activeProjectIds.has(task.project_id)),

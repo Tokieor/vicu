@@ -16,6 +16,7 @@ import { EVENT_KEY_PREFIX, readPlanEvent } from '../shared/plan-events'
 import { readSubtaskDone } from '../shared/subtask-order'
 import { PRO_AREA_KEY, readProArea } from '../shared/pro/settings'
 import { WORK_LABEL_KEY, isWorkProArea, isWritableWorkValue, workProjectIdOfKey } from '../shared/work-scope'
+import { isWritableStandaloneValue, standaloneProjectIdOfKey } from '../shared/standalone-projects'
 import { readPlan } from '../shared/pro/project-plan'
 import {
   LABEL_KIND_KEY_PREFIX,
@@ -47,6 +48,7 @@ import {
   readWeeklyReviewLast,
   WEEKLY_REVIEW_LAST_KEY,
   PROJECTS_SHOW_DONE_KEY,
+  ANYTIME_EXCLUDE_DATED_KEY,
   PLANNER_DEFAULT_LENGTH_KEY,
   PLANNER_HOURS_KEY,
   ICON_NONE,
@@ -272,6 +274,8 @@ export function isWritablePref(key: unknown, value: unknown): key is string {
   if (key === WEEKLY_REVIEW_LAST_KEY) return value === null || readWeeklyReviewLast(value) !== null
   // Completed tasks in a project (section 12.6): `true`, or null when turned off.
   if (key === PROJECTS_SHOW_DONE_KEY) return value === null || value === true
+  // Hide dated tasks in Anytime (section 11.3): `true`, or null when turned off.
+  if (key === ANYTIME_EXCLUDE_DATED_KEY) return value === null || value === true
   // A task's location reminder at a place a phone saved (section 11.7). The desktop never creates,
   // renames or deletes a place: that needs its position, which only the phone has.
   if (taskIdOfLocationReminderKey(key) !== null) {
@@ -297,6 +301,8 @@ export function isWritablePref(key: unknown, value: unknown): key is string {
   if (key.startsWith(EVENT_KEY_PREFIX) && key.length > EVENT_KEY_PREFIX.length) return value === null || readPlanEvent(value) !== null
   // Work and Personal (section 22): the work label and the projects that are work.
   if (key === WORK_LABEL_KEY || workProjectIdOfKey(key) !== null) return isWritableWorkValue(key, value)
+  // Standalone lists (section 25): per-project flag keeping tasks out of passive views.
+  if (standaloneProjectIdOfKey(key) !== null) return isWritableStandaloneValue(key, value)
   // Pro (section 21): the area, project types and statuses, label statuses and kinds, repeat rules.
   if (key === PRO_AREA_KEY) return value === null || isWorkProArea(value) || (Array.isArray(value) && readProArea(value).length === value.length)
   if (idOfProKey(key, PROJECT_MODE_KEY_PREFIX) !== null) return value === null || value === 'sequential' || value === 'single'

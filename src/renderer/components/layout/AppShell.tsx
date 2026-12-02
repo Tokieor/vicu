@@ -62,6 +62,7 @@ import { SectionDragOverlay } from '@/components/task-list/SectionDragOverlay'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { ToastHost } from '@/components/shared/ToastHost'
 import { TemplateEditHost } from '@/components/task-list/TemplateEditHost'
+import { OpenRequestWatcher, OpenTaskCardHost } from '@/components/task-list/OpenTaskCardHost'
 import { VoiceHost } from '@/components/voice/VoiceHost'
 import { CommentsPaneHost } from '@/components/comments/CommentsPane'
 import { AskHost } from '@/components/ai/AskPane'
@@ -1063,6 +1064,8 @@ export function AppShell() {
         <GlobalConfirm />
         <ProjectActionsHost />
         <TemplateEditHost />
+        <OpenRequestWatcher />
+        <OpenTaskCardHost />
         <FocusPickerHost />
         <ProDialogHost />
         <ToastHost />
@@ -1089,7 +1092,7 @@ export function AppShell() {
           <SectionDragOverlay title={dragItem.project.title} />
         )}
         {dragItem?.type === 'custom-list' && (
-          <CustomListDragOverlay name={dragItem.list.name} />
+          <CustomListDragOverlay name={dragItem.list.name} icon={dragItem.list.icon} color={dragItem.list.color} />
         )}
       </DragOverlay>
     </DndContext>
