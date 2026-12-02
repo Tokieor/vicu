@@ -32,6 +32,7 @@ import { WeekStartSetting } from '@/components/settings/WeekStartSetting'
 import { CloseActionSetting } from '@/components/settings/CloseActionSetting'
 import { CopyLinkSetting } from '@/components/settings/CopyLinkSetting'
 import { LanguageSetting } from '@/components/settings/LanguageSetting'
+import { ZoomSetting } from '@/components/settings/ZoomSetting'
 import { RoutinesSettingsPanel } from '@/components/routines/RoutinesSettingsPanel'
 import { ProjectSettings } from '@/components/settings/ProjectSettings'
 import { useProjects } from '@/hooks/use-projects'
@@ -647,6 +648,8 @@ export function SettingsView() {
             <WeekStartSetting />
 
             <LanguageSetting config={fullConfig} onChange={handleQuickEntryChange} />
+
+            {can('windowControls') && <ZoomSetting config={fullConfig} onChange={handleQuickEntryChange} />}
 
             {fullConfig && <CalendarSettings config={fullConfig} onChange={handleQuickEntryChange} />}
 

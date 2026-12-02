@@ -21,6 +21,8 @@ vi.mock('electron', () => ({
   app: { getPath: () => '' },
   nativeTheme: {},
   ipcMain: { handle: () => undefined },
+  // 保存配置会把界面缩放应用到所有窗口；该测试不关心窗口，给一个空列表即可。
+  BrowserWindow: { getAllWindows: () => [] },
 }))
 vi.mock('../secure-ipc', () => ({
   handleTrusted: (channel: string, listener: (event: unknown, ...args: unknown[]) => unknown) => {

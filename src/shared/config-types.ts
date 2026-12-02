@@ -284,6 +284,11 @@ export interface AppConfig {
    * window and a phone differ in width. Missing means 'compact'.
    */
   row_density?: 'compact' | 'comfortable'
+  /**
+   * 界面缩放比例（Electron 的 webContents zoomFactor）：1 表示 100%。逐设备保存，永不跨设备同步。
+   * 缺省为 1；取值范围由 normalizeZoomFactor 限制在 0.8–1.5。
+   */
+  zoom_factor?: number
   window_bounds?: { x: number; y: number; width: number; height: number }
   sidebar_width?: number
   /**
@@ -654,4 +659,22 @@ export function showRoutinesInToday(
   config: Pick<AppConfig, 'routines_enabled' | 'routines_in_today'> | null | undefined,
 ): boolean {
   return isRoutinesEnabled(config) && config?.routines_in_today !== false
+}
+
+// --- Interface zoom -------------------------------------------------------------------------
+
+/** 界面缩放的常用档位；1 表示 100%。设置页与主进程共用。 */
+export const ZOOM_FACTOR_PRESETS = [0.8, 0.9, 1, 1.1, 1.25, 1.5] as const
+export const ZOOM_FACTOR_MIN = 0.8
+export const ZOOM_FACTOR_MAX = 1.5
+export const ZOOM_FACTOR_DEFAULT = 1
+
+/**
+ * 把任意来源（磁盘配置、IPC patch）的缩放值收敛到可用范围。只接受有限数字；无效或缺失
+ * 返回 1。保留两位小数，这样菜单缩放产生的中间值（如 1.15）不会被悄悄抹掉。
+ */
+export function normalizeZoomFactor(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return ZOOM_FACTOR_DEFAULT
+  const clamped = Math.min(ZOOM_FACTOR_MAX, Math.max(ZOOM_FACTOR_MIN, value))
+  return Math.round(clamped * 100) / 100
 }

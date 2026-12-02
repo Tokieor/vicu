@@ -136,6 +136,8 @@
       "subtasksNote": "Keep them in task details, or expand them below the parent.",
       "subtasksInside": "Inside task",
       "subtasksExpandable": "Expandable",
+      "zoom": "Interface zoom",
+      "zoomNote": "Scales the whole app on this device. The View menu can still zoom a window temporarily; this is the starting size.",
       "badge": "Show today & overdue count on app icon",
       "badgeMacNote": "macOS shows the count only while Vicu may send notifications with badges.",
       "notificationSettings": "Notification settings",

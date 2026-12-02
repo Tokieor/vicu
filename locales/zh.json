@@ -135,6 +135,8 @@
       "subtasksNote": "保留在任务详情中，或展开在父任务下方。",
       "subtasksInside": "任务内",
       "subtasksExpandable": "可展开",
+      "zoom": "界面缩放",
+      "zoomNote": "按设备调整整个应用的大小。菜单里的放大/缩小仍可临时调整当前窗口；这里是启动时的基准大小。",
       "badge": "在应用图标上显示今天与逾期数",
       "badgeMacNote": "仅当 Vicu 可以发送带角标的通知时，macOS 才会显示计数。",
       "notificationSettings": "通知设置",

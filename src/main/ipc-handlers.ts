@@ -44,6 +44,7 @@ import {
   type AppConfig,
   type ConnectionFields,
 } from './config'
+import { applyZoomToAllWindows } from './zoom'
 import { directoryFromSelectedFile, resolveDialogDefaultPath } from './dialog-path'
 import { syncCustomLists } from './custom-list-service'
 import { recordKnownSavedFilters } from './saved-filter-service'
@@ -205,6 +206,8 @@ const QUIET_PATCH_KEYS: ReadonlySet<string> = new Set([
   'quick_view_position',
   // 只改列表怎么画，不牵动徽章、快速查看或自定义列表同步。
   'show_completed_tasks',
+  // 界面缩放由 persistConfig 直接应用到所有窗口，不需要其余通知。
+  'zoom_factor',
 ])
 
 // Shared tail of every renderer-driven config write: keep the API token out of
@@ -224,6 +227,8 @@ function persistConfig(config: AppConfig, announce = true): void {
   if (config.theme) {
     nativeTheme.themeSource = config.theme === 'system' ? 'system' : config.theme
   }
+  // 缩放要即时生效：设置页改完后所有窗口（含快速录入/查看）一起更新。
+  applyZoomToAllWindows(config)
   if (!announce) return
   // If the task badge was just turned off, clear it right away so the
   // dock/taskbar icon updates without waiting for the renderer to push.

@@ -3,6 +3,7 @@ import { app, BrowserWindow, nativeImage, nativeTheme, screen, session, type Nat
 import { release } from 'os'
 import { join } from 'path'
 import type { AppConfig } from './config'
+import { applyZoomToWindow } from './zoom'
 import { isMac, isLinux, isWindows } from './platform'
 import {
   isDarkChrome,
@@ -158,10 +159,13 @@ export function createMainWindow(
     win.loadFile(join(__dirname, '../renderer/index.html'))
   }
 
+  // 界面缩放是逐设备设置：窗口一创建就按保存的值显示，不必等用户去设置页。
+  applyZoomToWindow(win, config)
+
   return win
 }
 
-export function createQuickEntryWindow(_config: AppConfig | null): BrowserWindow {
+export function createQuickEntryWindow(config: AppConfig | null): BrowserWindow {
   const win = new BrowserWindow({
     width: 560 + SHADOW_PADDING * 2,
     height: 260 + SHADOW_PADDING * 2,
@@ -199,10 +203,12 @@ export function createQuickEntryWindow(_config: AppConfig | null): BrowserWindow
     win.loadFile(join(__dirname, '../renderer/quick-entry/index.html'))
   }
 
+  applyZoomToWindow(win, config)
+
   return win
 }
 
-export function createQuickViewWindow(_config: AppConfig | null): BrowserWindow {
+export function createQuickViewWindow(config: AppConfig | null): BrowserWindow {
   const win = new BrowserWindow({
     width: 420 + SHADOW_PADDING * 2,
     height: 460 + DRAG_HANDLE_HEIGHT + SHADOW_PADDING * 2,
@@ -238,6 +244,8 @@ export function createQuickViewWindow(_config: AppConfig | null): BrowserWindow 
   } else {
     win.loadFile(join(__dirname, '../renderer/quick-view/index.html'))
   }
+
+  applyZoomToWindow(win, config)
 
   return win
 }

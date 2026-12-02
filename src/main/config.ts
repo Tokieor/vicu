@@ -7,6 +7,7 @@ import type {
   SecondaryProject,
   ViewerFilter,
 } from '../shared/config-types'
+import { normalizeZoomFactor } from '../shared/config-types'
 import { isCategoryId } from '../shared/project-categories'
 import { defaultQuickAddHotkey, defaultWakeHotkey } from '../shared/hotkey-defaults'
 import { todayRoutinesLimit } from '../shared/today-routines'
@@ -58,6 +59,7 @@ const DEFAULT_CONFIG: AppConfig = {
   clock_format: 'system',
   language: 'system',
   row_density: 'compact',
+  zoom_factor: 1,
   subtask_display: 'inside_task',
   show_completed_tasks: false,
   review: {
@@ -187,6 +189,7 @@ export function normalizeConfig(raw: Record<string, unknown>): AppConfig {
     clock_format: raw.clock_format === '12h' || raw.clock_format === '24h' ? raw.clock_format : 'system',
     language: normalizeLanguageSetting(raw.language),
     row_density: raw.row_density === 'comfortable' ? 'comfortable' : 'compact',
+    zoom_factor: normalizeZoomFactor(raw.zoom_factor),
     window_bounds: isWindowBounds(raw.window_bounds) ? raw.window_bounds : undefined,
     sidebar_width: typeof raw.sidebar_width === 'number' ? raw.sidebar_width : undefined,
     sidebar_collapsed_projects: normalizeProjectIds(raw.sidebar_collapsed_projects),

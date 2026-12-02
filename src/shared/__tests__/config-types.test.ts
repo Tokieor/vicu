@@ -3,11 +3,13 @@ import { readdirSync, readFileSync, statSync } from 'fs'
 import { join, relative, sep } from 'path'
 import {
   CUSTOM_LIST_SORT_FIELDS,
+  ZOOM_FACTOR_PRESETS,
   closeAction,
   isHiddenFromSidebar,
   isQuickEntryEnabled,
   isQuickViewEnabled,
   isRoutinesEnabled,
+  normalizeZoomFactor,
   showRoutinesInToday,
   wantsTray,
   withSidebarListHidden,
@@ -152,5 +154,26 @@ describe('one definition of the config types', () => {
       .filter(({ rel, text }) => !exempt.includes(rel) && /quick_view_enabled\s*(?:!==|===)\s*(?:true|false)/.test(text))
       .map(({ rel }) => rel)
     expect(offenders).toEqual([])
+  })
+})
+
+describe('normalizeZoomFactor', () => {
+  it('uses 100% when the setting is missing or unusable', () => {
+    expect(normalizeZoomFactor(undefined)).toBe(1)
+    expect(normalizeZoomFactor(null)).toBe(1)
+    expect(normalizeZoomFactor('1.2')).toBe(1)
+    expect(normalizeZoomFactor(Number.NaN)).toBe(1)
+    expect(normalizeZoomFactor(Number.POSITIVE_INFINITY)).toBe(1)
+  })
+
+  it('clamps to 80–150% and keeps two decimals', () => {
+    expect(normalizeZoomFactor(0.5)).toBe(0.8)
+    expect(normalizeZoomFactor(3)).toBe(1.5)
+    expect(normalizeZoomFactor(1.234)).toBe(1.23)
+    expect(normalizeZoomFactor(1)).toBe(1)
+  })
+
+  it('round-trips every preset offered in Settings', () => {
+    for (const preset of ZOOM_FACTOR_PRESETS) expect(normalizeZoomFactor(preset)).toBe(preset)
   })
 })
