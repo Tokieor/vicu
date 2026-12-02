@@ -2,6 +2,8 @@ node_modules/
 out/
 dist/
 .vite/
+# Local build/download caches (can exceed GitHub's 100 MB file limit)
+.cache/
 *.log
 *.tsbuildinfo
 config.json
