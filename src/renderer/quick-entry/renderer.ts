@@ -151,6 +151,9 @@ const toolLabelsLabel = document.getElementById('tool-labels-label')!
 const toolProject = document.getElementById('tool-project')!
 const toolProjectLabel = document.getElementById('tool-project-label')!
 const toolNotes = document.getElementById('tool-notes')!
+const toolNotesLabel = document.getElementById('tool-notes-label')!
+const toolAttach = document.getElementById('tool-attach')!
+const toolAttachLabel = document.getElementById('tool-attach-label')!
 
 let errorTimeout: ReturnType<typeof setTimeout> | null = null
 let exclamationTodayEnabled = true
@@ -249,6 +252,9 @@ function drawFixedText(): void {
   todayHintInline.textContent = t('quickEntry.todayHint')
   todayHintBelow.textContent = t('quickEntry.todayHint')
   descriptionInput.placeholder = t('quickEntry.descriptionPlaceholder')
+  toolNotesLabel.textContent = t('Notes')
+  toolAttachLabel.textContent = t('Attach')
+  toolAttach.title = t('Attach')
   placeIn(obsidianHint, t('quickEntry.linkHint', { key: MARKS[0], name: MARKS[1] }), [obsidianHintKey, obsidianHintName])
   placeIn(browserHint, t('quickEntry.linkHint', { key: MARKS[0], name: MARKS[1] }), [browserHintKey, browserHintName])
   obsidianBadgeRemove.title = t('quickEntry.removeLink')
@@ -803,6 +809,10 @@ function refreshToolbar(): void {
   const notesOpen = isDescriptionExpanded() || descriptionInput.value.trim().length > 0
   toolNotes.classList.toggle('active', notesOpen)
   toolNotes.setAttribute('aria-pressed', notesOpen ? 'true' : 'false')
+  // 和其他按钮一样每次刷新时取词，避免首屏在语言初始化前定格成英文。
+  toolNotesLabel.textContent = t('Notes')
+  toolAttachLabel.textContent = t('Attach')
+  toolAttach.title = t('Attach')
 
   sendButton.disabled = input.value.trim().length === 0
 }
