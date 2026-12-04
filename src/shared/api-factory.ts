@@ -152,6 +152,9 @@ export function createApi(bridge: ApiBridge) {
   deleteCustomList: (id: string) => invoke('custom-lists:delete', id),
   reorderCustomLists: (ids: string[]) => invoke('custom-lists:reorder', ids),
   syncCustomLists: () => invoke('custom-lists:sync'),
+  // 倒数日 / 纪念日：数据存在一条隐藏 carrier 任务里。
+  getCountdowns: () => invoke('countdowns:get'),
+  saveCountdowns: (document: Record<string, unknown>) => invoke('countdowns:save', document),
   getSyncedPrefs: () => invoke('synced-prefs:get'),
   setSyncedPreference: (key: string, value: unknown) => invoke('synced-prefs:set', key, value),
   setSyncedPreferences: (values: Record<string, unknown>) => invoke('synced-prefs:set-many', values),

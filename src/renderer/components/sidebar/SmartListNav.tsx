@@ -27,6 +27,7 @@ const ALL_SMART_LISTS: { id: SmartListId; name: TranslationKey; path: string }[]
   { id: 'today', name: 'nav.today', path: '/today' },
   { id: 'plan', name: 'nav.plan', path: '/plan' },
   { id: 'calendar', name: 'nav.calendar', path: '/calendar' },
+  { id: 'countdown', name: 'nav.countdown', path: '/countdown' },
   { id: 'routines', name: 'nav.routines', path: '/routines' },
   { id: 'upcoming', name: 'nav.upcoming', path: '/upcoming' },
   { id: 'anytime', name: 'nav.anytime', path: '/anytime' },

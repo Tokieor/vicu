@@ -58,6 +58,8 @@ import {
   setSyncedPreferences,
   syncSyncedPrefs,
 } from '../synced-preferences'
+import { loadCountdowns, saveCountdowns } from '../countdown-service'
+import { isCountdownDocument } from '../../shared/countdowns'
 import type { CustomListWire } from '../custom-list-protocol'
 import {
   applySavedFilterImport,
@@ -338,6 +340,13 @@ export function registerPortableHandlers(handle: Handle, deps: PortableDeps): vo
 
   handle('update-task-position', (_event, taskId: number, viewId: number, position: number) => {
     return sendSerially(() => updateTaskPosition(taskId, viewId, position))
+  })
+
+  // 倒数日 / 纪念日：一条隐藏的 Vikunja 任务承载整个文档。
+  handle('countdowns:get', () => loadCountdowns())
+  handle('countdowns:save', (_event, document: unknown) => {
+    if (!isCountdownDocument(document)) throw new Error('Invalid countdown document')
+    return saveCountdowns(document)
   })
 
   handle('custom-lists:get', () => getCustomLists())

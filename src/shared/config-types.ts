@@ -590,7 +590,7 @@ export function isRoutinesEnabled(config: Pick<AppConfig, 'routines_enabled'> | 
 }
 
 /** The smart lists Settings can take out of the sidebar, in the sidebar's order; the Inbox always stays. */
-export const SIDEBAR_HIDEABLE_LISTS = ['today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'review', 'logbook'] as const
+export const SIDEBAR_HIDEABLE_LISTS = ['today', 'plan', 'calendar', 'countdown', 'routines', 'upcoming', 'anytime', 'review', 'logbook'] as const
 export type SidebarHideableList = (typeof SIDEBAR_HIDEABLE_LISTS)[number]
 
 export type PlannerView = 'day' | '3days' | 'week'

@@ -5,6 +5,7 @@
     "note": "Text that is not translated yet shows in English. <guide>Help translate Vicu</guide>"
   },
   "nav": {
+    "countdown": "Countdowns",
     "lists": "Lists",
     "inbox": "Inbox",
     "today": "Today",
@@ -3345,6 +3346,28 @@
     }
   },
   "views": {
+    "countdown": {
+      "title": "Countdowns & anniversaries",
+      "subtitle": "Dates worth counting down to, kept in one hidden Vikunja task.",
+      "addTitle": "Add a date",
+      "name": "Name",
+      "date": "Date",
+      "repeat": "Repeat",
+      "repeatOnce": "Once",
+      "repeatYearly": "Every year",
+      "note": "Note (optional)",
+      "add": "Add",
+      "saving": "Saving...",
+      "empty": "No dates yet",
+      "emptyHint": "Add a birthday, a trip or an anniversary above.",
+      "daysLeft": "In {{days}} days",
+      "daysAgo": "{{days}} days ago",
+      "today": "Today",
+      "years": "{{years}} years",
+      "daysUnitLeft": "DAYS LEFT",
+      "daysUnitPast": "DAYS AGO",
+      "delete": "Remove {{title}}"
+    },
     "anytime": {
       "title": "Anytime",
       "emptyTitle": "Nothing here",

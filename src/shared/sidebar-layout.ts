@@ -17,7 +17,7 @@
  * Settings → Calendar → "Show the calendar in the sidebar" on, which is what happened after the
  * 3.0 merge.
  */
-export const SIDEBAR_VIEWS = ['inbox', 'today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'review', 'logbook'] as const
+export const SIDEBAR_VIEWS = ['inbox', 'today', 'plan', 'calendar', 'countdown', 'routines', 'upcoming', 'anytime', 'review', 'logbook'] as const
 export type SidebarView = (typeof SIDEBAR_VIEWS)[number]
 
 /** The sidebar's blocks of rows under a header. */
@@ -28,7 +28,7 @@ export type SidebarBlock = (typeof SIDEBAR_BLOCKS)[number]
 export type SidebarEntry = SidebarView | SidebarBlock
 
 export const SIDEBAR_DEFAULT_ORDER: readonly SidebarEntry[] = [
-  'inbox', 'today', 'plan', 'calendar', 'routines', 'upcoming', 'anytime', 'review',
+  'inbox', 'today', 'plan', 'calendar', 'countdown', 'routines', 'upcoming', 'anytime', 'review',
   'pro', 'projects', 'lists', 'labels',
   'logbook',
 ]

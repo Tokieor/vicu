@@ -37,6 +37,7 @@ import { mapLimited } from './map-limited'
 import { isBrokenSearch } from '../shared/error-classify'
 import { isOwnTask } from '../shared/hidden-tasks'
 import { PREFS_CARRIER_SEARCH, hasPrefsMarker } from './synced-prefs-protocol'
+import { COUNTDOWN_CARRIER_SEARCH, hasCountdownMarker } from './countdown-protocol'
 import { PRO_ARCHIVE_SEARCH, PRO_LEDGER_SEARCH, hasProArchiveMarker, hasProLedgerMarker } from './pro-ledger-protocol'
 import {
   ROUTINE_ARCHIVE_SEARCH,
@@ -80,9 +81,9 @@ const SCAN_PARAMS: Record<string, unknown> = {
 
 export const CARRIER_IDS_FILENAME = 'carrier-ids.json'
 
-export type CarrierKind = 'routine' | 'routine-archive' | 'custom-lists' | 'prefs' | 'pro' | 'pro-archive'
+export type CarrierKind = 'routine' | 'routine-archive' | 'custom-lists' | 'prefs' | 'countdown' | 'pro' | 'pro-archive'
 
-const CARRIER_KINDS: readonly CarrierKind[] = ['routine', 'routine-archive', 'custom-lists', 'prefs', 'pro', 'pro-archive']
+const CARRIER_KINDS: readonly CarrierKind[] = ['routine', 'routine-archive', 'custom-lists', 'prefs', 'countdown', 'pro', 'pro-archive']
 
 export interface CarrierTask {
   id: number
@@ -130,6 +131,13 @@ export const PREFS_CARRIER_SPEC: CarrierSpec = {
   isCarrier: (task) => hasPrefsMarker(task.description),
 }
 
+/** 倒数日 / 纪念日：同样按 marker 认，不认标题。 */
+export const COUNTDOWN_CARRIER_SPEC: CarrierSpec = {
+  kind: 'countdown',
+  search: COUNTDOWN_CARRIER_SEARCH,
+  isCarrier: (task) => hasCountdownMarker(task.description),
+}
+
 /** The Pro ledger (contract section 21.7). */
 export const PRO_LEDGER_SPEC: CarrierSpec = {
   kind: 'pro',
@@ -157,6 +165,7 @@ export const ALL_CARRIER_SPECS: readonly CarrierSpec[] = [
   ROUTINE_ARCHIVE_SPEC,
   CUSTOM_LIST_CARRIER_SPEC,
   PREFS_CARRIER_SPEC,
+  COUNTDOWN_CARRIER_SPEC,
   PRO_LEDGER_SPEC,
   PRO_ARCHIVE_SPEC,
 ]

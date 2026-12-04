@@ -27,6 +27,7 @@ import type {
 import type { TaskPatch } from './merge-patches'
 import type { JsonPatchOperation } from '../../shared/routines'
 import type { SyncedPrefsSnapshot } from '../../shared/synced-prefs'
+import type { CountdownDocument } from '../../shared/countdowns'
 import type { OidcSignInMode } from '../../shared/oidc-browser'
 import { can } from './capabilities'
 import { withCollabSignals } from './collab-signals'
@@ -83,6 +84,10 @@ function queueOptions(title?: string): TaskWriteOptions {
 }
 
 export const api = {
+  /** 倒数日 / 纪念日：读写一条隐藏 carrier 任务，而不是本地配置。 */
+  getCountdowns: () => window.api.getCountdowns(),
+  saveCountdowns: (document: CountdownDocument) => window.api.saveCountdowns(document),
+
   fetchTasks: (params: TaskQueryParams) =>
     window.api.fetchTasks(withCollabSignals(params)) as Promise<ApiResult<Task[]>>,
 

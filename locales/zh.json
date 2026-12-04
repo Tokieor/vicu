@@ -5,6 +5,7 @@
     "note": "尚未翻译的文本会以英文显示。<guide>帮助翻译 Vicu</guide>"
   },
   "nav": {
+    "countdown": "倒数日",
     "lists": "列表",
     "inbox": "收件箱",
     "today": "今天",
@@ -3237,6 +3238,28 @@
     }
   },
   "views": {
+    "countdown": {
+      "title": "倒数日与纪念日",
+      "subtitle": "值得记住的日子，全部保存在一条隐藏的 Vikunja 任务里。",
+      "addTitle": "添加日期",
+      "name": "名称",
+      "date": "日期",
+      "repeat": "重复",
+      "repeatOnce": "仅一次",
+      "repeatYearly": "每年",
+      "note": "备注（可选）",
+      "add": "添加",
+      "saving": "保存中...",
+      "empty": "还没有日期",
+      "emptyHint": "在上面添加生日、出行日或纪念日。",
+      "daysLeft": "还有 {{days}} 天",
+      "daysAgo": "已过 {{days}} 天",
+      "today": "就是今天",
+      "years": "{{years}} 周年",
+      "daysUnitLeft": "天后",
+      "daysUnitPast": "天前",
+      "delete": "删除{{title}}"
+    },
     "anytime": {
       "title": "随时",
       "emptyTitle": "这里没有内容",

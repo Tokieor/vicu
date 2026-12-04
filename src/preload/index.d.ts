@@ -46,6 +46,7 @@ import type { IcsImportPreview } from '../shared/ics-import'
 import type { EventKitFoundCalendar, EventKitSaveInput, EventKitStatusView } from '../shared/calendar-eventkit'
 import type { ImportAnswer, SavedFilterImportOutcome, SavedFilterPreview, SavedFilterState } from '../shared/saved-filter-import'
 import type { SyncedPrefsSnapshot } from '../shared/synced-prefs'
+import type { CountdownDocument } from '../shared/countdowns'
 import type { ArchiveRecords } from '../shared/pro/ledger'
 import type { ProLedgerOperation, ProLedgerSnapshot } from '../shared/pro/ledger-ipc'
 import type {
@@ -160,6 +161,10 @@ export interface ElectronAPI {
   createLabel(label: CreateLabelPayload): Promise<ApiResult<Label>>
   updateLabel(id: number, label: UpdateLabelPayload): Promise<ApiResult<Label>>
   deleteLabel(id: number): Promise<ApiResult<void>>
+
+  // 倒数日 / 纪念日（隐藏 carrier 任务）
+  getCountdowns(): Promise<ApiResult<CountdownDocument>>
+  saveCountdowns(document: CountdownDocument): Promise<ApiResult<CountdownDocument>>
 
   // Config
   getConfig(): Promise<AppConfig | null>

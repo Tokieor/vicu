@@ -15,6 +15,7 @@ import { ProjectView } from '@/views/ProjectView'
 import { TagView } from '@/views/TagView'
 import { CustomListView } from '@/views/CustomListView'
 import { SearchView } from '@/views/SearchView'
+import { CountdownView } from '@/views/CountdownView'
 import { pageTransitionTypes, trackInput } from '@/lib/navigation-motion'
 
 // Routines, Review, the guided sessions and Settings are used now and then and are their own chunks, loaded when first
@@ -97,6 +98,13 @@ const calendarRoute = createRoute({
     view: search.view === 'month' || search.view === 'week' || search.view === 'day' || search.view === 'agenda' ? search.view : undefined,
     d: typeof search.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.d) ? search.d : undefined,
   }),
+})
+
+// 倒数日 / 纪念日：条目存在一条隐藏 carrier 任务里。
+const countdownRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/countdown',
+  component: CountdownView,
 })
 
 const logbookRoute = createRoute({
@@ -234,6 +242,7 @@ const routeTree = rootRoute.addChildren([
   weeklyReviewRoute,
   planRoute,
   calendarRoute,
+  countdownRoute,
   logbookRoute,
   projectRoute,
   tagRoute,
