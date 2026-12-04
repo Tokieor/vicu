@@ -86,7 +86,12 @@ vi.mock('../auth/user-info', () => ({}))
 vi.mock('../auth/auth-manager', () => ({ authManager: {} }))
 vi.mock('../auth/oidc-login', () => ({ OidcTotpRequiredError: class extends Error {} }))
 vi.mock('../auth/token-store', () => ({ API_TOKEN_NO_EXPIRY: 0 }))
-vi.mock('../notifications', () => ({ notifyTaskSavedFromQuickEntry: () => undefined }))
+// 3.0.1 的「新建任务后立即刷新提醒调度」会从这里调用 refreshTaskRemindersSoon，
+// mock 里缺了它会在 qe:save-task 用例上抛「No export is defined」。
+vi.mock('../notifications', () => ({
+  notifyTaskSavedFromQuickEntry: () => undefined,
+  refreshTaskRemindersSoon: () => undefined,
+}))
 vi.mock('../badge', () => ({ setTaskBadge: () => undefined, clearTaskBadge: () => undefined }))
 vi.mock('../obsidian-client', () => ({}))
 vi.mock('../browser-host-registration', () => ({}))

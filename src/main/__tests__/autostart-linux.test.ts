@@ -185,6 +185,20 @@ describe('applyLaunchOnStartup', () => {
     expect(setLoginItemSettings).toHaveBeenCalledWith({ openAtLogin: false })
   })
 
+  it('a development run never registers electron.exe as a login item', () => {
+    // 开发时 process.execPath 是 node_modules/electron/dist/electron.exe；以前开着「开机启动」
+    // 跑过一次开发版，就会留下 com.rendyhd.vicu.dev → electron.exe --hidden，开机弹出空启动页。
+    applyLaunchOnStartup({ launchOnStartup: true, startHidden: true }, env({ platform: 'win32', isPackaged: false }))
+    expect(setLoginItemSettings).toHaveBeenCalledTimes(1)
+    expect(setLoginItemSettings).toHaveBeenCalledWith({ openAtLogin: false })
+  })
+
+  it('a development run on macOS only clears its own login item', () => {
+    applyLaunchOnStartup({ launchOnStartup: true, startHidden: true }, env({ platform: 'darwin', isPackaged: false }))
+    expect(setLoginItemSettings).toHaveBeenCalledTimes(1)
+    expect(setLoginItemSettings).toHaveBeenCalledWith({ openAtLogin: false, name: 'Vicu' })
+  })
+
   it('removes the Windows login entry written under the old app id', () => {
     applyLaunchOnStartup({ launchOnStartup: true, startHidden: false }, env({ platform: 'win32' }))
     expect(setLoginItemSettings).toHaveBeenCalledWith({ openAtLogin: false, name: 'com.vicu.app' })

@@ -48,7 +48,15 @@ export function applyLaunchOnStartup(settings: StartupSettings, env: StartupEnv)
     return
   }
   // Only an installed build owns that entry; a development run must not touch the registry for it.
-  if (env.platform === 'win32' && env.isPackaged) {
+  if (!env.isPackaged) {
+    // 开发运行时 process.execPath 指向 node_modules 里的 electron.exe，写进登录项后开机
+    // 只会弹出 Electron 的空启动页（没有应用路径），所以这里只清掉以前误写的开发项。
+    env.setLoginItemSettings(
+      buildLoginItemSettings({ openAtLogin: false, isMac: env.platform === 'darwin' }),
+    )
+    return
+  }
+  if (env.platform === 'win32') {
     env.setLoginItemSettings({ openAtLogin: false, name: LEGACY_WINDOWS_LOGIN_ITEM_NAME })
   }
   env.setLoginItemSettings(
