@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
+import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { CalendarRange, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
@@ -8,11 +8,10 @@ import { useDateFormat } from '@/hooks/use-date-format'
 import { useParserConfig } from '@/hooks/use-parser-config'
 import { readsChineseDates } from '@/lib/task-parser'
 import { MonthCalendar } from './MonthCalendar'
+import { WhenTimeField } from './WhenTimeField'
 import {
   dayChoiceHint,
-  focusStaysInside,
   instantOf,
-  parseTimeText,
   parseWhenText,
   quickChoices,
   spanDays,
@@ -55,8 +54,8 @@ interface WhenPanelProps {
 
 /**
  * The When panel (card 3.4a1): a text field read by the quick-add parser with a live preview, quick
- * choices, a month grid and a row of times. It has no popover of its own; WhenPopover and the
- * reminder picker put it in one. A day without a time is date-only; the caller turns the value
+ * choices, a month grid and an exact hour/minute field. It has no popover of its own; WhenPopover
+ * and the reminder picker put it in one. A day without a time is date-only; the caller turns the value
  * into a due date with `dueOfWhenValue`.
  *
  * With `withSpan` it also carries a span of days: the start date, and an end date that is the same
@@ -84,8 +83,6 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false, mov
   const [reveal, setReveal] = useState<{ date: LocalDate } | null>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  const [customTime, setCustomTime] = useState('')
-  const [customInvalid, setCustomInvalid] = useState(false)
   /** 日历点下去填哪一头：先开始，再结束。 */
   const [spanTarget, setSpanTarget] = useState<'start' | 'end'>('start')
 
@@ -134,26 +131,6 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false, mov
     if (typed) apply(typed, true)
   }
 
-  // Enter confirms the typed time. Leaving the field for another control of the same popover (Tab to
-  // Repeat, a click on a day) confirms it too; Escape and a press outside blur it with focus going
-  // elsewhere, and discard it.
-  const onCustomBlur = (event: FocusEvent<HTMLInputElement>) => {
-    const surface = panelRef.current?.closest('[popover]') ?? panelRef.current
-    if (focusStaysInside(surface, event.relatedTarget)) commitCustomTime()
-  }
-
-  const commitCustomTime = () => {
-    if (!customTime.trim()) {
-      setCustomInvalid(false)
-      return
-    }
-    const time = parseTimeText(customTime, zhGrammar)
-    setCustomInvalid(time === null)
-    if (time === null) return
-    setCustomTime('')
-    setTime(time)
-  }
-
   const typedHint = (() => {
     if (!text.trim() || text === whenText(selected, now, fmt)) return null
     if (!typed) return t('when.noDateFound')
@@ -168,10 +145,9 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false, mov
 
   // --- 时间段 ------------------------------------------------------------------
   const spanOn = selected.span != null
-  /** 当前高亮的那一头：日历填它的日期，下面那排时间片填它的时刻。 */
+  /** 当前高亮的那一头：日历填它的日期，下面的时分两格填它的时刻。 */
   const editingStart = spanOn && spanTarget === 'start'
   const spanTime = editingStart ? (selected.span?.time ?? null) : selected.time
-  const timeIsPreset = spanTime !== null && whenChoices.times.some((choice) => choice.time === spanTime)
 
   /** 设时间：没开时间段时改截止日期的时刻；开了就改高亮那一头。 */
   const setTime = (time: string | null) =>
@@ -327,37 +303,14 @@ export function WhenPanel({ value, onChange, now: nowProp, withSpan = false, mov
             {t(editingStart ? 'Start time' : 'End time')}
           </p>
         )}
-        <div className="flex flex-wrap items-center gap-1">
-          <TimeChip pressed={spanTime === null} onClick={() => setTime(null)}>
-            {t('when.none')}
-          </TimeChip>
-          {whenChoices.times.map(({ name, time }) => (
-            <TimeChip key={time} pressed={spanTime === time} onClick={() => setTime(time)}>
-              {`${t(name)} ${timeLabel(time, fmt)}`}
-            </TimeChip>
-          ))}
-          <input
-            type="text"
-            aria-label={t('when.customTime')}
-            aria-invalid={customInvalid}
-            placeholder={spanTime !== null && !timeIsPreset ? timeLabel(spanTime, fmt) : t('when.customTime')}
-            value={customTime}
-            onChange={(e) => { setCustomTime(e.target.value); setCustomInvalid(false) }}
-            onKeyDown={(e) => {
-              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-              e.preventDefault()
-              commitCustomTime()
-            }}
-            onBlur={onCustomBlur}
-            autoComplete="off"
-            spellCheck={false}
-            className={cn(
-              'h-7 min-w-[5.5rem] flex-1 rounded-chip border bg-[var(--bg-secondary)] px-2.5 text-chip text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]',
-              spanTime !== null && !timeIsPreset ? 'border-[var(--accent-blue)] placeholder:text-[var(--text-primary)]' : 'border-[var(--border-color)]',
-              customInvalid && 'border-danger',
-            )}
-          />
-        </div>
+        <WhenTimeField
+          value={spanTime}
+          onChange={setTime}
+          label={t('when.time')}
+          hourLabel={t('when.hour')}
+          minuteLabel={t('when.minute')}
+          clearLabel={t('when.none')}
+        />
       </div>
 
     </div>

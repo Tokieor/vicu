@@ -2248,8 +2248,9 @@
     "typePlaceholder": "输入星期、日期或时间",
     "quickChoices": "快捷选择",
     "time": "时间",
+    "hour": "小时",
+    "minute": "分钟",
     "none": "无",
-    "customTime": "自定义时间",
     "schedule": "安排时间",
     "repeat": "重复",
     "clearDate": "清除日期"

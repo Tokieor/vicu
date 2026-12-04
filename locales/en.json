@@ -2313,8 +2313,9 @@
     "typePlaceholder": "Type a day, a date or a time",
     "quickChoices": "Quick choices",
     "time": "Time",
+    "hour": "Hour",
+    "minute": "Minute",
     "none": "None",
-    "customTime": "Custom time",
     "schedule": "Schedule",
     "repeat": "Repeat",
     "clearDate": "Clear date"

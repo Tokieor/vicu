@@ -3493,7 +3493,10 @@ section 1. A guided session's When step keeps its four quick choices (section 14
   order; choosing the default writes `null`.
 - Default: Morning 09:00, Noon 12:00, Afternoon 15:00, Evening 18:00, the four times both apps
   offered before.
-- The pickers show them in time order as chips that say both: "Morning 9:00" (section 8 clock).
+- Where a picker shows them, it shows them in time order as chips that say both: "Morning 9:00"
+  (section 8 clock).
+- The desktop When panel's time row is an exact `HH:mm` clock input with a clear button instead of
+  those chips; the named times still drive the day choices below and the phone's chips.
 - **The morning time** is the earliest time before 12:00, and **the evening time** the latest time
   at 17:00 or later. Either can be missing. This evening, Tomorrow morning and `tonight` (section
   5.6) use them.
