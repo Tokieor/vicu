@@ -1,5 +1,8 @@
 import { cn } from '@/lib/cn'
 
+/** The reading-column placement shared with CalendarHeader, so every page title starts at the same x/y. */
+export const PAGE_HEADER_COLUMN_CLASS = 'mx-auto w-full max-w-reading px-6 pb-3 pt-6'
+
 interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   title: string
   /** One line under the title in text.secondary (Today's full date, a count, what the page is). */
@@ -20,7 +23,7 @@ export function PageHeader({ title, subtitle, icon, actions, inScroll, className
   return (
     // The outer band spans the content region; the column inside is the same reading column as the list.
     <div className={cn('shrink-0', !inScroll && 'pr-[var(--scrollbar-size)]', className)} {...rest}>
-      <div className="mx-auto flex w-full max-w-reading items-start justify-between gap-3 px-6 pb-3 pt-6">
+      <div className={cn(PAGE_HEADER_COLUMN_CLASS, 'flex items-start justify-between gap-3')}>
         <div className="flex min-w-0 items-start gap-2.5">
           {icon && <span className="flex h-8 shrink-0 items-center">{icon}</span>}
           <div className="min-w-0">

@@ -273,6 +273,9 @@ src/shared/
 依赖方向：`views → components/calendar → lib/calendar-*`，
 `lib/calendar-*` 只依赖 `shared/time-blocks` 与 `lib/due-dates`，**不 import 任何组件**（保证可单测）。
 
+`CalendarHeader` 与 `PageHeader` 共用 `PAGE_HEADER_COLUMN_CLASS`（居中阅读列、`px-6` / `pt-6`）和滚动条留白，
+标题与图标在日历和其他栏目之间保持同一位置；视图切换控件仍紧跟标题。
+
 路由注册（`router.tsx`）：
 
 ```ts
